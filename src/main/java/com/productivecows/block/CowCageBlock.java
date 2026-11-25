@@ -26,8 +26,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.productivecows.transfer.MachineTank;
 import org.jetbrains.annotations.Nullable;
 
 public class CowCageBlock extends Block implements EntityBlock {
@@ -62,7 +63,7 @@ public class CowCageBlock extends Block implements EntityBlock {
         if (stack.is(Items.BUCKET)) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof CowCageBlockEntity cage) {
-                FluidTank tank = cage.getFluidTank();
+                MachineTank tank = cage.getFluidTank();
                 if (tank.getFluidAmount() >= 1000) {
                     Fluid fluid = tank.getFluid().getFluid();
                     Item filledBucketItem = fluid.getBucket();
@@ -71,7 +72,7 @@ public class CowCageBlock extends Block implements EntityBlock {
                     }
                     if (filledBucketItem != Items.AIR) {
                         if (!level.isClientSide()) {
-                            tank.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+                            tank.drain(1000, false);
                             level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                             
                             ItemStack filledBucket = new ItemStack(filledBucketItem);
@@ -105,21 +106,6 @@ public class CowCageBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof CowCageBlockEntity cage) {
-                net.minecraft.world.SimpleContainer container = new net.minecraft.world.SimpleContainer(cage.getInventory().getSlots());
-                for (int i = 0; i < cage.getInventory().getSlots(); i++) {
-                    container.setItem(i, cage.getInventory().getStackInSlot(i));
-                }
-                Containers.dropContents(level, pos, container);
-                level.updateNeighbourForOutputSignal(pos, this);
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState> builder) {

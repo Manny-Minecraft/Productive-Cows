@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.productivecows.transfer.MachineSlot;
 
 public class AdvancedCoolerMenu extends AbstractContainerMenu {
 
@@ -33,42 +33,42 @@ public class AdvancedCoolerMenu extends AbstractContainerMenu {
 
         if (be instanceof AdvancedCoolerBlockEntity cooler) {
             // Slot 0: Bucket emptying input. X=59, Y=17
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 0, 59, 17) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 0, 59, 17) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return getFluidFromBucket(stack) != null;
                 }
             });
             // Slot 1: Output empty bucket. X=59, Y=53
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 1, 59, 53) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 1, 59, 53) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
                 }
             });
             // Slot 2: Speed upgrade. X=178, Y=17
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 2, 178, 17) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 2, 178, 17) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(ProductiveCows.SPEED_UPGRADE.get());
                 }
             });
             // Slot 3: Efficiency upgrade. X=178, Y=35
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 3, 178, 35) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 3, 178, 35) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(ProductiveCows.EFFICIENCY_UPGRADE.get());
                 }
             });
             // Slot 4: Output resource. X=133, Y=35
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 4, 133, 35) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 4, 133, 35) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
                 }
             });
             // Slot 5: Energy upgrade. X=178, Y=53
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 5, 178, 53) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 5, 178, 53) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(ProductiveCows.ENERGY_UPGRADE.get());

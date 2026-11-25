@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.productivecows.transfer.MachineSlot;
 
 public class BreedingCageMenu extends AbstractContainerMenu {
 
@@ -31,28 +31,28 @@ public class BreedingCageMenu extends AbstractContainerMenu {
 
         if (be instanceof BreedingCageBlockEntity cage) {
             // Slot 0: Parent 1 (X=43, Y=17)
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 0, 43, 17) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 0, 43, 17) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(ProductiveCows.CAPTURED_COW.get()) && !com.productivecows.item.CapturedCowItem.isCalf(stack);
                 }
             });
             // Slot 1: Parent 2 (X=43, Y=53)
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 1, 43, 53) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 1, 43, 53) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(ProductiveCows.CAPTURED_COW.get()) && !com.productivecows.item.CapturedCowItem.isCalf(stack);
                 }
             });
             // Slot 2: Wheat (X=78, Y=49)
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 2, 78, 49) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 2, 78, 49) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(Items.WHEAT);
                 }
             });
             // Slot 3: Output (X=117, Y=35)
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 3, 117, 35) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 3, 117, 35) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

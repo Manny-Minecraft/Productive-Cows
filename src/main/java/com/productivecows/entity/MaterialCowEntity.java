@@ -179,7 +179,7 @@ public class MaterialCowEntity extends Cow {
                 if (definition != null) {
                     if (this.getMilkingCooldown() <= 0) {
                         Identifier fluidId = definition.fluidId();
-                        Fluid fluid = BuiltInRegistries.FLUID.get(fluidId);
+                        Fluid fluid = BuiltInRegistries.FLUID.getValue(fluidId);
                         
                         if (fluid != null && fluid != Fluids.EMPTY) {
                             Item bucketItem = fluid.getBucket();

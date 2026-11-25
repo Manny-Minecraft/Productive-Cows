@@ -127,14 +127,15 @@ public class CapturedCowItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+            java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
         CustomData customData = stack.get(DataComponents.ENTITY_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if ("minecraft:cow".equals(tag.getString("id"))) {
-                tooltip.add(Component.translatable("entity.minecraft.cow").withStyle(ChatFormatting.GRAY));
+                tooltip.accept(Component.translatable("entity.minecraft.cow").withStyle(ChatFormatting.GRAY));
                 if (tag.getInt(AGE) < 0) {
-                    tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.calf").withStyle(ChatFormatting.AQUA));
+                    tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.calf").withStyle(ChatFormatting.AQUA));
                 }
                 return;
             }
@@ -146,13 +147,13 @@ public class CapturedCowItem extends Item {
                     // ClientCowData handles client side definitions perfectly!)
                     CowDefinition def = com.productivecows.network.ClientCowData.getDefinition(defId);
                     if (def != null) {
-                        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.tier", def.tier())
+                        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.tier", def.tier())
                                 .withStyle(ChatFormatting.GOLD));
                     } else {
-                        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.unknown", defId.getPath()).withStyle(ChatFormatting.RED));
+                        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.unknown", defId.getPath()).withStyle(ChatFormatting.RED));
                     }
                     if (tag.getInt(AGE) < 0) {
-                        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.calf").withStyle(ChatFormatting.AQUA));
+                        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.calf").withStyle(ChatFormatting.AQUA));
                     }
                     tooltip.addAll(com.productivecows.genetics.CowStatsNbt.describe(com.productivecows.genetics.CowStatsNbt.read(tag)));
                     
@@ -166,10 +167,10 @@ public class CapturedCowItem extends Item {
                     if (cooldown > 0) {
                         int minutes = cooldown / 1200;
                         int seconds = (cooldown % 1200) / 20;
-                        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.cooldown", minutes, seconds)
+                        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.cooldown", minutes, seconds)
                                 .withStyle(ChatFormatting.RED));
                     } else {
-                        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.ready")
+                        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.ready")
                                 .withStyle(ChatFormatting.GREEN));
                     }
 
@@ -179,14 +180,14 @@ public class CapturedCowItem extends Item {
                     if (breedingCooldown > 0) {
                         int minutes = breedingCooldown / 1200;
                         int seconds = (breedingCooldown % 1200) / 20;
-                        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.breeding_cooldown", minutes, seconds)
+                        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.breeding_cooldown", minutes, seconds)
                                 .withStyle(ChatFormatting.LIGHT_PURPLE));
                     }
                     return;
                 }
             }
         }
-        tooltip.add(Component.translatable("tooltip.productivecows.captured_cow.empty").withStyle(ChatFormatting.DARK_RED));
+        tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.empty").withStyle(ChatFormatting.DARK_RED));
     }
 
     @Override

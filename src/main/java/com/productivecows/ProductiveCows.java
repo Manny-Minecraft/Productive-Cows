@@ -253,7 +253,7 @@ public class ProductiveCows {
                     .displayItems((parameters, output) -> {
                         java.util.Set<Item> addedBuckets = new java.util.LinkedHashSet<>();
                         for (CowDefinition def : getActiveDefinitions().values()) {
-                            net.minecraft.world.level.material.Fluid fluid = BuiltInRegistries.FLUID.get(def.fluidId());
+                            net.minecraft.world.level.material.Fluid fluid = BuiltInRegistries.FLUID.getValue(def.fluidId());
                             if (fluid != null && fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                                 Item bucket = fluid.getBucket();
                                 if (bucket != Items.AIR) {

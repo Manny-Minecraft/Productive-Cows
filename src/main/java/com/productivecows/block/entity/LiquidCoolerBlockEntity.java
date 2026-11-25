@@ -1,5 +1,7 @@
 package com.productivecows.block.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.productivecows.ProductiveCows;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.menu.LiquidCoolerMenu;
@@ -25,10 +27,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.productivecows.transfer.MachineTank;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import com.productivecows.transfer.MachineItems;
 import org.jetbrains.annotations.Nullable;
 
 public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider {
@@ -36,36 +39,17 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
     // Only what the client renders is synced, throttled; GUI values travel through ContainerData
     private final ClientSyncThrottle clientSync = new ClientSyncThrottle();
 
-    private final NeighborCapabilities<IItemHandler> neighborItems = new NeighborCapabilities<>(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK);
+    private final NeighborCapabilities<ResourceHandler<ItemResource>> neighborItems = new NeighborCapabilities<>(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK);
 
-    private final ItemStackHandler itemHandler = new ItemStackHandler(5) {
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) {
-                return getFluidFromBucket(stack) != null;
-            }
-            return false; // Slots 1, 2, 3, 4 cannot be inserted normally or validated
-        }
+    // Only slot 0 accepts items (filled buckets); slots 1 and 4 are outputs
+    private final MachineItems itemHandler = new MachineItems(5,
+            (slot, stack) -> slot == 0 && getFluidFromBucket(stack) != null,
+            slot -> setChanged());
 
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot != 0) return stack;
-            return super.insertItem(slot, stack, simulate);
-        }
-
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-        }
-    };
-
-    private final FluidTank fluidTank = new FluidTank(8000) {
-        @Override
-        protected void onContentsChanged() {
-            setChanged();
-            clientSync.mark();
-        }
-    };
+    private final MachineTank fluidTank = new MachineTank(8000, () -> {
+        setChanged();
+        clientSync.mark();
+    });
 
     private int cookTime = 0;
     private Identifier lastActiveFluid = null;
@@ -98,22 +82,22 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
         super(ProductiveCows.LIQUID_COOLER_BE.get(), pos, state);
     }
 
-    public ItemStackHandler getInventory() {
+    public MachineItems getInventory() {
         return itemHandler;
     }
 
-    public FluidTank getFluidTank() {
+    public MachineTank getFluidTank() {
         return fluidTank;
     }
 
     // Hoppers and pipes may only take empty buckets and results; the menu uses itemHandler directly
-    private final IItemHandler automationItemHandler = new AutomationItemHandler(itemHandler, 1, 4);
+    private final ResourceHandler<ItemResource> automationItemHandler = new AutomationItemHandler(itemHandler, 1, 4);
 
-    public IItemHandler getItemHandlerCapability() {
+    public ResourceHandler<ItemResource> getItemHandlerCapability() {
         return automationItemHandler;
     }
 
-    public IFluidHandler getFluidHandlerCapability() {
+    public ResourceHandler<FluidResource> getFluidHandlerCapability() {
         return fluidTank;
     }
 
@@ -173,12 +157,12 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
             if (matchingDef != null) {
                 Item resultItem = Items.AIR;
                 if (matchingDef.coolingResult() != null) {
-                    resultItem = BuiltInRegistries.ITEM.get(matchingDef.coolingResult());
+                    resultItem = BuiltInRegistries.ITEM.getValue(matchingDef.coolingResult());
                 } else if (matchingDef.coolingResultTag() != null) {
                     net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.tryParse(matchingDef.coolingResultTag()));
-                    var registry = lvl.registryAccess().registry(net.minecraft.core.registries.Registries.ITEM).orElse(null);
+                    var registry = lvl.registryAccess().lookup(net.minecraft.core.registries.Registries.ITEM).orElse(null);
                     if (registry != null) {
-                        java.util.Optional<net.minecraft.core.HolderSet.Named<Item>> tagItem = registry.getTag(tagKey);
+                        java.util.Optional<net.minecraft.core.HolderSet.Named<Item>> tagItem = registry.get(tagKey);
                         if (tagItem.isPresent() && tagItem.get().size() > 0) {
                             resultItem = tagItem.get().get(0).value();
                         }
@@ -193,7 +177,7 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
                         if (outputSlot.isEmpty() || (outputSlot.is(resultItem) && outputSlot.getCount() < outputSlot.getMaxStackSize())) {
                             cookTime++;
                             if (cookTime >= cookTimeTotal) {
-                                fluidTank.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+                                fluidTank.drain(1000, false);
                                 if (outputSlot.isEmpty()) {
                                     itemHandler.setStackInSlot(4, new ItemStack(resultItem));
                                 } else {
@@ -221,9 +205,9 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
     private void tickAutoOutput(Level lvl, BlockPos pos) {
         ItemStack outputStack = itemHandler.getStackInSlot(4);
         if (!outputStack.isEmpty() && lvl instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            IItemHandler neighborItemHandler = neighborItems.get(serverLevel, pos, net.minecraft.core.Direction.UP);
+            ResourceHandler<ItemResource> neighborItemHandler = neighborItems.get(serverLevel, pos, net.minecraft.core.Direction.UP);
             if (neighborItemHandler != null) {
-                ItemStack remainder = net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(neighborItemHandler, outputStack.copy(), false);
+                ItemStack remainder = com.productivecows.transfer.Transfers.insertItem(neighborItemHandler, outputStack.copy());
                 if (remainder.getCount() != outputStack.getCount()) {
                     itemHandler.setStackInSlot(4, remainder);
                     setChanged();
@@ -237,11 +221,11 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
         if (!inputBucket.isEmpty()) {
             FluidStack bucketFluid = getFluidFromBucket(inputBucket);
             if (bucketFluid != null) {
-                int filled = fluidTank.fill(bucketFluid, IFluidHandler.FluidAction.SIMULATE);
+                int filled = fluidTank.fill(bucketFluid, true);
                 if (filled >= 1000) {
                     ItemStack outputSlot = itemHandler.getStackInSlot(1);
                     if (outputSlot.isEmpty() || (outputSlot.is(Items.BUCKET) && outputSlot.getCount() < outputSlot.getMaxStackSize())) {
-                        fluidTank.fill(bucketFluid, IFluidHandler.FluidAction.EXECUTE);
+                        fluidTank.fill(bucketFluid, false);
                         inputBucket.shrink(1);
                         if (outputSlot.isEmpty()) {
                             itemHandler.setStackInSlot(1, new ItemStack(Items.BUCKET));
@@ -256,42 +240,46 @@ public class LiquidCoolerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.itemHandler.deserializeNBT(registries, tag.getCompound("Inventory"));
-        this.fluidTank.readFromNBT(registries, tag.getCompound("FluidTank"));
-        this.cookTime = tag.getInt("CookTime");
-        if (tag.contains("LastActiveFluid")) {
-            this.lastActiveFluid = Identifier.tryParse(tag.getString("LastActiveFluid"));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.itemHandler.load(input, "Inventory");
+        this.fluidTank.load(input, "FluidTank");
+        this.cookTime = input.getIntOr("CookTime", 0);
+        if (input.getString("LastActiveFluid").isPresent()) {
+            this.lastActiveFluid = Identifier.tryParse(input.getStringOr("LastActiveFluid", ""));
         } else {
             this.lastActiveFluid = null;
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Inventory", this.itemHandler.serializeNBT(registries));
-        CompoundTag tankTag = new CompoundTag();
-        this.fluidTank.writeToNBT(registries, tankTag);
-        tag.put("FluidTank", tankTag);
-        tag.putInt("CookTime", this.cookTime);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.itemHandler.save(output, "Inventory");
+        this.fluidTank.save(output, "FluidTank");
+        output.putInt("CookTime", this.cookTime);
         if (this.lastActiveFluid != null) {
-            tag.putString("LastActiveFluid", this.lastActiveFluid.toString());
+            output.putString("LastActiveFluid", this.lastActiveFluid.toString());
         }
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
-        return tag;
+        return saveWithoutMetadata(registries);
     }
 
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) {
+            itemHandler.dropAll(level, pos);
+        }
     }
 
     @Override

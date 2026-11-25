@@ -13,7 +13,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import com.productivecows.transfer.MachineTank;
 import org.joml.Matrix4f;
 import com.productivecows.block.entity.AdvancedCoolerBlockEntity;
 import com.productivecows.block.entity.LiquidCoolerBlockEntity;
@@ -25,7 +25,7 @@ public class CoolerBlockEntityRenderer<T extends BlockEntity> implements BlockEn
 
     @Override
     public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        FluidTank tank = null;
+        MachineTank tank = null;
         if (blockEntity instanceof AdvancedCoolerBlockEntity adv) {
             tank = adv.getFluidTank();
         } else if (blockEntity instanceof LiquidCoolerBlockEntity liq) {

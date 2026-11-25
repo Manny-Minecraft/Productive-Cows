@@ -10,7 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import com.productivecows.transfer.MachineTank;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +56,7 @@ public class CowCageScreen extends AbstractContainerScreen<CowCageMenu> {
 
         // Render fluid contents if available
         if (menu.getBlockEntity() instanceof CowCageBlockEntity cage) {
-            FluidTank tank = cage.getFluidTank();
+            MachineTank tank = cage.getFluidTank();
             int amount = tank.getFluidAmount();
             if (amount > 0 && !tank.getFluid().isEmpty()) {
 int fillHeight = Math.min(52, (amount * 52) / 8000);
@@ -88,7 +88,7 @@ int fillHeight = Math.min(52, (amount * 52) / 8000);
 
         if (mouseX >= gaugeX && mouseX < gaugeX + 42 && mouseY >= gaugeY && mouseY < gaugeY + 52) {
             if (menu.getBlockEntity() instanceof CowCageBlockEntity cage) {
-                FluidTank tank = cage.getFluidTank();
+                MachineTank tank = cage.getFluidTank();
                 List<Component> text = new ArrayList<>();
                 if (tank.getFluidAmount() > 0) {
                     String name = tank.getFluid().getHoverName().getString();

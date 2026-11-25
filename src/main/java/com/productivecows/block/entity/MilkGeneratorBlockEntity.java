@@ -1,5 +1,7 @@
 package com.productivecows.block.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.productivecows.ProductiveCows;
 import com.productivecows.menu.MilkGeneratorMenu;
 import net.minecraft.core.BlockPos;
@@ -25,73 +27,31 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.productivecows.transfer.MachineEnergy;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.productivecows.transfer.MachineTank;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import com.productivecows.transfer.MachineItems;
 import org.jetbrains.annotations.Nullable;
 
 public class MilkGeneratorBlockEntity extends BlockEntity implements MenuProvider {
 
-    // Custom energy storage subclass to allow manual energy manipulation
-    public static class CustomEnergyStorage extends EnergyStorage {
-        public CustomEnergyStorage(int capacity, int maxReceive, int maxExtract) {
-            super(capacity, maxReceive, maxExtract);
-        }
 
-        public void setEnergy(int energy) {
-            this.energy = Math.max(0, Math.min(capacity, energy));
-        }
-
-        public void addEnergy(int amount) {
-            this.energy = Math.max(0, Math.min(capacity, this.energy + amount));
-        }
-
-        public void consumeEnergy(int amount) {
-            this.energy = Math.max(0, this.energy - amount);
-        }
-    }
 
     // No renderer reads this block entity and the GUI uses ContainerData, so changes only mark it for saving
-    private final NeighborCapabilities<IEnergyStorage> neighborEnergy = new NeighborCapabilities<>(Capabilities.EnergyStorage.BLOCK);
+    private final NeighborCapabilities<EnergyHandler> neighborEnergy = new NeighborCapabilities<>(Capabilities.Energy.BLOCK);
 
-    private final ItemStackHandler itemHandler = new ItemStackHandler(2) {
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) {
-                return isFuel(GeneratorFuel.bucketFluid(stack));
-            }
-            return false; // Slot 1 is output only
-        }
+    // Slot 0 takes fuel buckets, slot 1 is output only
+    private final MachineItems itemHandler = new MachineItems(2,
+            (slot, stack) -> slot == 0 && isFuel(GeneratorFuel.bucketFluid(stack)),
+            slot -> setChanged());
 
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot == 1) return stack;
-            return super.insertItem(slot, stack, simulate);
-        }
+    private final MachineTank fluidTank = new MachineTank(4000, stack -> isFuel(stack.getFluid()), this::setChanged);
 
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-        }
-    };
-
-    private final FluidTank fluidTank = new FluidTank(4000) {
-        @Override
-        public boolean isFluidValid(FluidStack stack) {
-            return isFuel(stack.getFluid());
-        }
-
-        @Override
-        protected void onContentsChanged() {
-            setChanged();
-        }
-    };
-
-    private final CustomEnergyStorage energyStorage = new CustomEnergyStorage(50000, 0, 200);
+    private final MachineEnergy energyStorage = new MachineEnergy(50000, 0, 200, this::setChanged);
     private double fractionalMilk = 0.0;
     /** RF produced in the last tick, shown in the GUI; not saved. */
     private int currentRate = 0;
@@ -137,30 +97,30 @@ case 2 -> {
         super(ProductiveCows.MILK_GENERATOR_BE.get(), pos, state);
     }
 
-    public ItemStackHandler getInventory() {
+    public MachineItems getInventory() {
         return itemHandler;
     }
 
-    public FluidTank getFluidTank() {
+    public MachineTank getFluidTank() {
         return fluidTank;
     }
 
-    public CustomEnergyStorage getEnergyStorage() {
+    public MachineEnergy getEnergyStorage() {
         return energyStorage;
     }
 
     // Hoppers and pipes may only take empty buckets; the menu uses itemHandler directly
-    private final IItemHandler automationItemHandler = new AutomationItemHandler(itemHandler, 1);
+    private final ResourceHandler<ItemResource> automationItemHandler = new AutomationItemHandler(itemHandler, 1);
 
-    public IItemHandler getItemHandlerCapability() {
+    public ResourceHandler<ItemResource> getItemHandlerCapability() {
         return automationItemHandler;
     }
 
-    public IFluidHandler getFluidHandlerCapability() {
+    public ResourceHandler<FluidResource> getFluidHandlerCapability() {
         return fluidTank;
     }
 
-    public IEnergyStorage getEnergyStorageCapability() {
+    public EnergyHandler getEnergyStorageCapability() {
         return energyStorage;
     }
 
@@ -191,7 +151,7 @@ case 2 -> {
                     fractionalMilk += fuelCost;
                     if (fractionalMilk >= 1.0) {
                         int wholeMbToDrain = (int) Math.floor(fractionalMilk);
-                        fluidTank.drain(wholeMbToDrain, IFluidHandler.FluidAction.EXECUTE);
+                        fluidTank.drain(wholeMbToDrain, false);
                         fractionalMilk -= wholeMbToDrain;
                     }
                     setChanged();
@@ -208,10 +168,10 @@ case 2 -> {
             for (Direction dir : Direction.values()) {
                 if (sent >= maxSend) break;
 
-                IEnergyStorage targetEnergy = neighborEnergy.get(serverLevel, pos, dir);
-                if (targetEnergy != null && targetEnergy.canReceive()) {
+                EnergyHandler targetEnergy = neighborEnergy.get(serverLevel, pos, dir);
+                if (targetEnergy != null) {
                     int toSend = maxSend - sent;
-                    int accepted = targetEnergy.receiveEnergy(toSend, false);
+                    int accepted = com.productivecows.transfer.Transfers.giveEnergy(targetEnergy, toSend);
                     if (accepted > 0) {
                         sent += accepted;
                         energyStorage.consumeEnergy(accepted);
@@ -229,12 +189,12 @@ case 2 -> {
             return;
         }
         FluidStack fuel = new FluidStack(bucketFluid, 1000);
-        if (fluidTank.fill(fuel, IFluidHandler.FluidAction.SIMULATE) < 1000) {
+        if (fluidTank.fill(fuel, true) < 1000) {
             return;
         }
         ItemStack outputSlot = itemHandler.getStackInSlot(1);
         if (outputSlot.isEmpty() || (outputSlot.is(Items.BUCKET) && outputSlot.getCount() < outputSlot.getMaxStackSize())) {
-            fluidTank.fill(fuel, IFluidHandler.FluidAction.EXECUTE);
+            fluidTank.fill(fuel, false);
             inputBucket.shrink(1);
             if (outputSlot.isEmpty()) {
                 itemHandler.setStackInSlot(1, new ItemStack(Items.BUCKET));
@@ -246,36 +206,40 @@ case 2 -> {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.itemHandler.deserializeNBT(registries, tag.getCompound("Inventory"));
-        this.fluidTank.readFromNBT(registries, tag.getCompound("FluidTank"));
-        this.energyStorage.setEnergy(tag.getInt("Energy"));
-        this.fractionalMilk = tag.getDouble("FractionalMilk");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.itemHandler.load(input, "Inventory");
+        this.fluidTank.load(input, "FluidTank");
+        this.energyStorage.setEnergy(input.getIntOr("Energy", 0));
+        this.fractionalMilk = input.getDoubleOr("FractionalMilk", 0.0);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Inventory", this.itemHandler.serializeNBT(registries));
-        CompoundTag tankTag = new CompoundTag();
-        this.fluidTank.writeToNBT(registries, tankTag);
-        tag.put("FluidTank", tankTag);
-        tag.putInt("Energy", this.energyStorage.getEnergyStored());
-        tag.putDouble("FractionalMilk", this.fractionalMilk);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.itemHandler.save(output, "Inventory");
+        this.fluidTank.save(output, "FluidTank");
+        output.putInt("Energy", this.energyStorage.getEnergyStored());
+        output.putDouble("FractionalMilk", this.fractionalMilk);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
-        return tag;
+        return saveWithoutMetadata(registries);
     }
 
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) {
+            itemHandler.dropAll(level, pos);
+        }
     }
 
     @Override

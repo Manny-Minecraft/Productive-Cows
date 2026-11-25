@@ -8,8 +8,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import com.productivecows.transfer.Transfers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.player.Player;
@@ -38,10 +39,10 @@ public class UpgradeItem extends Item {
 
         BlockState state = level.getBlockState(pos);
         if (BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("productivecows")) {
-            IItemHandler itemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, context.getClickedFace());
+            ResourceHandler<ItemResource> itemHandler = level.getCapability(Capabilities.Item.BLOCK, pos, context.getClickedFace());
             if (itemHandler != null) {
                 // The client only simulates, so its copy of the machine inventory stays untouched until the server syncs it
-                ItemStack remainder = ItemHandlerHelper.insertItem(itemHandler, stack.copy(), level.isClientSide());
+                ItemStack remainder = com.productivecows.transfer.Transfers.insertItem(itemHandler, stack.copy(), level.isClientSide());
                 if (remainder.getCount() != stack.getCount()) {
                     if (!level.isClientSide()) {
                         player.setItemInHand(context.getHand(), remainder);
@@ -55,7 +56,8 @@ public class UpgradeItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable(this.tooltipKey).withStyle(net.minecraft.ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+            java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable(this.tooltipKey).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

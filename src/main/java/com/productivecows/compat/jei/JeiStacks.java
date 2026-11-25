@@ -55,7 +55,7 @@ final class JeiStacks {
 
     /** The fluid a cow produces, or null when it isn't registered. */
     static Fluid fluid(CowDefinition def) {
-        Fluid fluid = BuiltInRegistries.FLUID.get(def.fluidId());
+        Fluid fluid = BuiltInRegistries.FLUID.getValue(def.fluidId());
         return fluid == null || fluid == Fluids.EMPTY ? null : fluid;
     }
 
@@ -63,7 +63,7 @@ final class JeiStacks {
     static List<ItemStack> coolingOutputs(CowDefinition def) {
         List<ItemStack> stacks = new ArrayList<>();
         if (def.coolingResult() != null) {
-            Item item = BuiltInRegistries.ITEM.get(def.coolingResult());
+            Item item = BuiltInRegistries.ITEM.getValue(def.coolingResult());
             if (item != Items.AIR) {
                 stacks.add(new ItemStack(item));
             }

@@ -1,5 +1,7 @@
 package com.productivecows.block.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.productivecows.Config;
 import com.productivecows.ProductiveCows;
 import com.productivecows.block.cooler.CoolerControllerBlock;
@@ -32,13 +34,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.productivecows.transfer.MachineEnergy;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import com.productivecows.transfer.Transfers;
+import com.productivecows.transfer.MachineItems;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,6 +50,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.productivecows.transfer.MachineEnergy;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
  * Brain of the Cooler tower. Rechecks the structure every second and switches the {@code formed} state of its
@@ -82,48 +88,15 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
     /** Cooling result per fluid, refreshed with the structure check (cow definitions can be reloaded). */
     private final Map<Fluid, ItemStack> results = new HashMap<>();
 
-    private final EnergyBuffer energy = new EnergyBuffer(Math.max(1000, Config.coolerEnergyCapacity));
-
-    /** Receives up to 10000 RF/t from cables; {@link #set} restores a saved value without that limit. */
-    private final class EnergyBuffer extends EnergyStorage {
-        EnergyBuffer(int capacity) {
-            super(capacity, 10000, 0);
-        }
-
-        void set(int value) {
-            energy = Math.max(0, Math.min(capacity, value));
-        }
-
-        void consume(int value) {
-            energy = Math.max(0, energy - value);
-        }
-
-        @Override
-        public int receiveEnergy(int toReceive, boolean simulate) {
-            int received = super.receiveEnergy(toReceive, simulate);
-            if (received > 0 && !simulate) {
-                setChanged();
-            }
-            return received;
-        }
-    }
+    /** Receives up to 10000 RF/t from cables; {@link MachineEnergy#setEnergy} restores a saved value without that limit. */
+    private final MachineEnergy energy = new MachineEnergy(Math.max(1000, Config.coolerEnergyCapacity), 10000, 0, this::setChanged);
 
     /** Cooled items waiting to leave through an output Port or the GUI. Nothing can be inserted from outside. */
-    private final ItemStackHandler output = new ItemStackHandler(OUTPUT_SLOTS) {
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return false;
-        }
+    private final MachineItems output = new MachineItems(OUTPUT_SLOTS, (slot, stack) -> false, slot -> setChanged());
 
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-        }
-    };
-
-    private final IFluidHandler fluidInput = new FluidInput();
-    private final IEnergyStorage energyInput = new EnergyInput();
-    private final IItemHandler itemOutput = new AutomationItemHandler(output, 0, 1, 2, 3, 4, 5, 6, 7, 8);
+    private final ResourceHandler<FluidResource> fluidInput = new FluidInput();
+    private final EnergyHandler energyInput = new EnergyInput();
+    private final ResourceHandler<ItemResource> itemOutput = new AutomationItemHandler(output, 0, 1, 2, 3, 4, 5, 6, 7, 8);
 
     public CoolerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ProductiveCows.COOLER_CONTROLLER_BE.get(), pos, state);
@@ -140,22 +113,22 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
 
     /** Pours a fluid container the player holds into the tower; false if nothing went in. */
     public boolean pourFrom(Player player, net.minecraft.world.InteractionHand hand) {
-        return isFormed() && net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, fluidInput);
+        return isFormed() && net.neoforged.neoforge.transfer.fluid.FluidUtil.interactWithFluidHandler(player, hand, worldPosition, fluidInput);
     }
 
-    public IFluidHandler getFluidInput() {
+    public ResourceHandler<FluidResource> getFluidInput() {
         return fluidInput;
     }
 
-    public IEnergyStorage getEnergyInput() {
+    public EnergyHandler getEnergyInput() {
         return energyInput;
     }
 
-    public IItemHandler getItemOutput() {
+    public ResourceHandler<ItemResource> getItemOutput() {
         return itemOutput;
     }
 
-    public ItemStackHandler getOutputInventory() {
+    public MachineItems getOutputInventory() {
         return output;
     }
 
@@ -206,7 +179,7 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
         if (energy.getEnergyStored() < cost) {
             return; // paused until there is power again
         }
-        energy.consume(cost);
+        energy.consumeEnergy(cost);
         if (++progress >= cycleTicks()) {
             finishCycle();
         }
@@ -253,11 +226,11 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
                     continue;
                 }
                 if (def.coolingResult() != null) {
-                    return new ItemStack(BuiltInRegistries.ITEM.get(def.coolingResult()));
+                    return new ItemStack(BuiltInRegistries.ITEM.getValue(def.coolingResult()));
                 }
                 Identifier tagId = def.coolingResultTag() == null ? null : Identifier.tryParse(def.coolingResultTag());
                 if (tagId != null) {
-                    var tag = BuiltInRegistries.ITEM.getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tagId));
+                    var tag = BuiltInRegistries.ITEM.get(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tagId));
                     if (tag.isPresent() && tag.get().size() > 0) {
                         return new ItemStack(tag.get().get(0).value());
                     }
@@ -329,14 +302,14 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
                 if (!level.isLoaded(target) || level.getBlockState(target).getBlock() instanceof CoolerPartBlock) {
                     continue;
                 }
-                IItemHandler inventory = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, target, side.getOpposite());
+                ResourceHandler<ItemResource> inventory = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, target, side.getOpposite());
                 if (inventory == null) {
                     continue;
                 }
                 for (int i = 0; i < output.getSlots(); i++) {
                     ItemStack stack = output.getStackInSlot(i);
                     if (!stack.isEmpty()) {
-                        ItemStack rest = ItemHandlerHelper.insertItem(inventory, stack.copy(), false);
+                        ItemStack rest = com.productivecows.transfer.Transfers.insertItem(inventory, stack.copy());
                         if (rest.getCount() != stack.getCount()) {
                             output.setStackInSlot(i, rest);
                         }
@@ -436,86 +409,108 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
     }
 
     /** Fluid and energy enter through the input Ports; nothing can be pulled back out. */
-    private final class FluidInput implements IFluidHandler {
+    private final class FluidInput implements ResourceHandler<FluidResource> {
+        /** Lets a transaction that is rolled back undo what it poured into the shared tank. */
+        private final SnapshotJournal<Map<Fluid, Integer>> journal = new SnapshotJournal<>() {
+            @Override
+            protected Map<Fluid, Integer> createSnapshot() {
+                return new java.util.LinkedHashMap<>(fluids.contents());
+            }
+
+            @Override
+            protected void revertToSnapshot(Map<Fluid, Integer> snapshot) {
+                fluids.clear();
+                snapshot.forEach(fluids::restore);
+            }
+
+            @Override
+            protected void onRootCommit(Map<Fluid, Integer> originalState) {
+                setChanged();
+            }
+        };
+
         @Override
-        public int getTanks() {
-            // Every stored fluid, plus one free "tank" for a new fluid
+        public int size() {
+            // Every stored fluid, plus one free index for a new fluid
             return fluids.contents().size() + 1;
         }
 
         @Override
-        public FluidStack getFluidInTank(int tank) {
+        public FluidResource getResource(int index) {
             int i = 0;
-            for (Map.Entry<Fluid, Integer> entry : fluids.contents().entrySet()) {
-                if (i++ == tank) {
-                    return new FluidStack(entry.getKey(), entry.getValue());
+            for (Fluid fluid : fluids.contents().keySet()) {
+                if (i++ == index) {
+                    return FluidResource.of(fluid);
                 }
             }
-            return FluidStack.EMPTY;
+            return FluidResource.EMPTY;
         }
 
         @Override
-        public int getTankCapacity(int tank) {
+        public long getAmountAsLong(int index) {
+            FluidResource resource = getResource(index);
+            return resource.isEmpty() ? 0 : fluids.amount(resource.getFluid());
+        }
+
+        @Override
+        public long getCapacityAsLong(int index, FluidResource resource) {
             return fluids.capacity();
         }
 
         @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return !stack.isEmpty() && isCoolable(stack.getFluid());
+        public boolean isValid(int index, FluidResource resource) {
+            return !resource.isEmpty() && isCoolable(resource.getFluid());
         }
 
         @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || !isFormed() || !isCoolable(resource.getFluid())) {
+        public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+            // One shared tank: the index doesn't matter
+            return insert(resource, amount, transaction);
+        }
+
+        @Override
+        public int insert(FluidResource resource, int amount, TransactionContext transaction) {
+            if (resource.isEmpty() || amount <= 0 || !isFormed() || !isCoolable(resource.getFluid())) {
                 return 0;
             }
-            int filled = fluids.fill(resource.getFluid(), resource.getAmount(), action.simulate());
-            if (filled > 0 && action.execute()) {
-                setChanged();
+            int accepted = fluids.fill(resource.getFluid(), amount, true);
+            if (accepted > 0) {
+                journal.updateSnapshots(transaction);
+                fluids.fill(resource.getFluid(), accepted, false);
             }
-            return filled;
+            return accepted;
         }
 
         @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            return FluidStack.EMPTY;
-        }
-    }
-
-    private final class EnergyInput implements IEnergyStorage {
-        @Override
-        public int receiveEnergy(int toReceive, boolean simulate) {
-            return isFormed() ? energy.receiveEnergy(toReceive, simulate) : 0;
-        }
-
-        @Override
-        public int extractEnergy(int toExtract, boolean simulate) {
+        public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
             return 0;
         }
 
         @Override
-        public int getEnergyStored() {
-            return energy.getEnergyStored();
+        public int extract(FluidResource resource, int amount, TransactionContext transaction) {
+            return 0;
+        }
+    }
+
+    private final class EnergyInput implements EnergyHandler {
+        @Override
+        public long getAmountAsLong() {
+            return energy.getAmountAsLong();
         }
 
         @Override
-        public int getMaxEnergyStored() {
-            return energy.getMaxEnergyStored();
+        public long getCapacityAsLong() {
+            return energy.getCapacityAsLong();
         }
 
         @Override
-        public boolean canExtract() {
-            return false;
+        public int insert(int amount, TransactionContext transaction) {
+            return isFormed() ? energy.insert(amount, transaction) : 0;
         }
 
         @Override
-        public boolean canReceive() {
-            return isFormed();
+        public int extract(int amount, TransactionContext transaction) {
+            return 0;
         }
     }
 
@@ -573,6 +568,12 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
             return CoolerControllerMenu.DATA_COUNT;
         }
     };
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        unform();
+    }
 
     @Override
     public Component getDisplayName() {
@@ -638,43 +639,37 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
     // ------------------------------------------------------------------ save
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("FormedParts", new LongArrayTag(formedParts.stream().mapToLong(BlockPos::asLong).toArray()));
-        ListTag fluidList = new ListTag();
+    protected void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
+        out.store("FormedParts", com.mojang.serialization.Codec.LONG_STREAM, formedParts.stream().mapToLong(BlockPos::asLong));
+        ValueOutput.ValueOutputList fluidList = out.childrenList("Fluids");
         for (Map.Entry<Fluid, Integer> entry : fluids.contents().entrySet()) {
-            CompoundTag fluidTag = new CompoundTag();
+            ValueOutput fluidTag = fluidList.addChild();
             fluidTag.putString("Fluid", BuiltInRegistries.FLUID.getKey(entry.getKey()).toString());
             fluidTag.putInt("Amount", entry.getValue());
-            fluidList.add(fluidTag);
         }
-        tag.put("Fluids", fluidList);
-        tag.putInt("FluidCapacity", fluids.capacity());
-        tag.putInt("Energy", energy.getEnergyStored());
-        tag.put("Output", output.serializeNBT(registries));
+        out.putInt("FluidCapacity", fluids.capacity());
+        out.putInt("Energy", energy.getEnergyStored());
+        output.save(out, "Output");
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         formedParts.clear();
-        for (long packed : tag.getLongArray("FormedParts")) {
-            formedParts.add(BlockPos.of(packed));
-        }
+        input.read("FormedParts", com.mojang.serialization.Codec.LONG_STREAM)
+                .ifPresent(packed -> packed.forEach(p -> formedParts.add(BlockPos.of(p))));
         fluids.clear();
-        fluids.setCapacity(tag.getInt("FluidCapacity"));
-        for (Tag element : tag.getList("Fluids", Tag.TAG_COMPOUND)) {
-            CompoundTag fluidTag = (CompoundTag) element;
-            Identifier id = Identifier.tryParse(fluidTag.getString("Fluid"));
-            Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
+        fluids.setCapacity(input.getIntOr("FluidCapacity", 0));
+        for (ValueInput fluidTag : input.childrenListOrEmpty("Fluids")) {
+            Identifier id = Identifier.tryParse(fluidTag.getStringOr("Fluid", ""));
+            Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getValue(id);
             // A fluid whose mod was removed is dropped instead of crashing the load
             if (fluid != Fluids.EMPTY) {
-                fluids.restore(fluid, fluidTag.getInt("Amount"));
+                fluids.restore(fluid, fluidTag.getIntOr("Amount", 0));
             }
         }
-        energy.set(tag.getInt("Energy"));
-        if (tag.contains("Output")) {
-            output.deserializeNBT(registries, tag.getCompound("Output"));
-        }
+        energy.setEnergy(input.getIntOr("Energy", 0));
+        output.load(input, "Output");
     }
 }

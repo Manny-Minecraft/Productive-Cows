@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.productivecows.transfer.MachineSlot;
 
 public class MilkGeneratorMenu extends AbstractContainerMenu {
 
@@ -33,9 +33,9 @@ public class MilkGeneratorMenu extends AbstractContainerMenu {
 
         if (be instanceof MilkGeneratorBlockEntity generator) {
             // Slot 0: fuel bucket input, validated by the block entity's handler. X=94, Y=16
-            this.addSlot(new SlotItemHandler(generator.getInventory(), 0, 94, 16));
+            this.addSlot(new MachineSlot(generator.getInventory(), 0, 94, 16));
             // Slot 1: Output empty bucket. X=94, Y=52
-            this.addSlot(new SlotItemHandler(generator.getInventory(), 1, 94, 52) {
+            this.addSlot(new MachineSlot(generator.getInventory(), 1, 94, 52) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

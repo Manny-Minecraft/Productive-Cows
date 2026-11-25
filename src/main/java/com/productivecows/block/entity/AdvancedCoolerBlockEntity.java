@@ -1,5 +1,7 @@
 package com.productivecows.block.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.productivecows.ProductiveCows;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.menu.AdvancedCoolerMenu;
@@ -26,123 +28,51 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.productivecows.transfer.MachineEnergy;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.productivecows.transfer.MachineTank;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import com.productivecows.transfer.Transfers;
+import com.productivecows.transfer.MachineItems;
 import org.jetbrains.annotations.Nullable;
 
 public class AdvancedCoolerBlockEntity extends BlockEntity implements MenuProvider {
 
-    // Custom energy storage subclass to allow manual energy manipulation
-    public static class CustomEnergyStorage extends EnergyStorage {
-        public CustomEnergyStorage(int capacity, int maxReceive, int maxExtract) {
-            super(capacity, maxReceive, maxExtract);
-        }
 
-        public void setEnergy(int energy) {
-            this.energy = Math.max(0, Math.min(capacity, energy));
-        }
-
-        public void addEnergy(int amount) {
-            this.energy = Math.max(0, Math.min(capacity, this.energy + amount));
-        }
-
-        public void consumeEnergy(int amount) {
-            this.energy = Math.max(0, this.energy - amount);
-        }
-
-        public void onEnergyChanged() {}
-
-        @Override
-        public int receiveEnergy(int maxReceive, boolean simulate) {
-            int received = super.receiveEnergy(maxReceive, simulate);
-            if (received > 0 && !simulate) onEnergyChanged();
-            return received;
-        }
-
-        @Override
-        public int extractEnergy(int maxExtract, boolean simulate) {
-            int extracted = super.extractEnergy(maxExtract, simulate);
-            if (extracted > 0 && !simulate) onEnergyChanged();
-            return extracted;
-        }
-    }
 
     // Only what the client renders is synced, throttled; GUI values travel through ContainerData
     private final ClientSyncThrottle clientSync = new ClientSyncThrottle();
 
-    private final NeighborCapabilities<IFluidHandler> neighborFluids = new NeighborCapabilities<>(Capabilities.FluidHandler.BLOCK);
-    private final NeighborCapabilities<IItemHandler> neighborItems = new NeighborCapabilities<>(Capabilities.ItemHandler.BLOCK);
+    private final NeighborCapabilities<ResourceHandler<FluidResource>> neighborFluids = new NeighborCapabilities<>(Capabilities.Fluid.BLOCK);
+    private final NeighborCapabilities<ResourceHandler<ItemResource>> neighborItems = new NeighborCapabilities<>(Capabilities.Item.BLOCK);
 
-    private final ItemStackHandler itemHandler = new ItemStackHandler(6) {
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0) {
-                return getFluidFromBucket(stack) != null;
+    private final MachineItems itemHandler = new MachineItems(6, (slot, stack) -> switch (slot) {
+        case 0 -> getFluidFromBucket(stack) != null;
+        case 2 -> stack.is(ProductiveCows.SPEED_UPGRADE.get());
+        case 3 -> stack.is(ProductiveCows.EFFICIENCY_UPGRADE.get());
+        case 5 -> stack.is(ProductiveCows.ENERGY_UPGRADE.get());
+        default -> false; // Slots 1 and 4 are output only
+    }, slot -> slot == 2 || slot == 3 || slot == 5 ? 3 : 64, slot -> setChanged());
+
+    private final MachineTank fluidTank = new MachineTank(8000, stack -> isCoolable(stack.getFluid()), () -> {
+        setChanged();
+        clientSync.mark();
+    });
+
+    private final MachineEnergy energyStorage = new MachineEnergy(Math.max(1000, com.productivecows.Config.advancedCoolerCapacity), 2000, 2000, this::setChanged);
+
+    private boolean isCoolable(Fluid fluid) {
+        Identifier fluidKey = BuiltInRegistries.FLUID.getKey(fluid);
+        for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
+            if (def.fluidId().equals(fluidKey)) {
+                return true;
             }
-            if (slot == 2) {
-                return stack.is(ProductiveCows.SPEED_UPGRADE.get());
-            }
-            if (slot == 3) {
-                return stack.is(ProductiveCows.EFFICIENCY_UPGRADE.get());
-            }
-            if (slot == 5) {
-                return stack.is(ProductiveCows.ENERGY_UPGRADE.get());
-            }
-            return false; // Slots 1 and 4 are output only
         }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            if (slot == 2 || slot == 3 || slot == 5) {
-                return 3;
-            }
-            return super.getSlotLimit(slot);
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot == 1 || slot == 4) return stack;
-            return super.insertItem(slot, stack, simulate);
-        }
-
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-        }
-    };
-
-    private final FluidTank fluidTank = new FluidTank(8000) {
-        @Override
-        public boolean isFluidValid(FluidStack stack) {
-            Fluid f = stack.getFluid();
-            Identifier fluidKey = BuiltInRegistries.FLUID.getKey(f);
-            for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
-                if (def.fluidId().equals(fluidKey)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        @Override
-        protected void onContentsChanged() {
-            setChanged();
-            clientSync.mark();
-        }
-    };
-
-    private final CustomEnergyStorage energyStorage = new CustomEnergyStorage(Math.max(1000, com.productivecows.Config.advancedCoolerCapacity), 2000, 2000) {
-        @Override
-        public void onEnergyChanged() {
-            setChanged();
-        }
-    };
+        return false;
+    }
     private int cookTime = 0;
     private Identifier lastActiveFluid = null;
 
@@ -191,30 +121,30 @@ case 2 -> {
         super(ProductiveCows.ADVANCED_COOLER_BE.get(), pos, state);
     }
 
-    public ItemStackHandler getInventory() {
+    public MachineItems getInventory() {
         return itemHandler;
     }
 
-    public FluidTank getFluidTank() {
+    public MachineTank getFluidTank() {
         return fluidTank;
     }
 
-    public CustomEnergyStorage getEnergyStorage() {
+    public MachineEnergy getEnergyStorage() {
         return energyStorage;
     }
 
     // Hoppers and pipes may only take empty buckets and results, never upgrades; the menu uses itemHandler directly
-    private final IItemHandler automationItemHandler = new AutomationItemHandler(itemHandler, 1, 4);
+    private final ResourceHandler<ItemResource> automationItemHandler = new AutomationItemHandler(itemHandler, 1, 4);
 
-    public IItemHandler getItemHandlerCapability() {
+    public ResourceHandler<ItemResource> getItemHandlerCapability() {
         return automationItemHandler;
     }
 
-    public IFluidHandler getFluidHandlerCapability() {
+    public ResourceHandler<FluidResource> getFluidHandlerCapability() {
         return fluidTank;
     }
 
-    public IEnergyStorage getEnergyStorageCapability() {
+    public EnergyHandler getEnergyStorageCapability() {
         return energyStorage;
     }
 
@@ -268,12 +198,12 @@ case 2 -> {
             if (matchingDef != null) {
                 Item resultItem = Items.AIR;
                 if (matchingDef.coolingResult() != null) {
-                    resultItem = BuiltInRegistries.ITEM.get(matchingDef.coolingResult());
+                    resultItem = BuiltInRegistries.ITEM.getValue(matchingDef.coolingResult());
                 } else if (matchingDef.coolingResultTag() != null) {
                     net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.tryParse(matchingDef.coolingResultTag()));
-                    var registry = lvl.registryAccess().registry(net.minecraft.core.registries.Registries.ITEM).orElse(null);
+                    var registry = lvl.registryAccess().lookup(net.minecraft.core.registries.Registries.ITEM).orElse(null);
                     if (registry != null) {
-                        java.util.Optional<net.minecraft.core.HolderSet.Named<Item>> tagItem = registry.getTag(tagKey);
+                        java.util.Optional<net.minecraft.core.HolderSet.Named<Item>> tagItem = registry.get(tagKey);
                         if (tagItem.isPresent() && tagItem.get().size() > 0) {
                             resultItem = tagItem.get().get(0).value();
                         }
@@ -299,7 +229,7 @@ case 2 -> {
                             
                             cookTime++;
                             if (cookTime >= cookTimeTotal) {
-                                fluidTank.drain(fluidCost, IFluidHandler.FluidAction.EXECUTE);
+                                fluidTank.drain(fluidCost, false);
                                 if (outputSlot.isEmpty()) {
                                     itemHandler.setStackInSlot(4, new ItemStack(resultItem));
                                 } else {
@@ -397,7 +327,7 @@ case 2 -> {
                 break;
             }
 
-            IFluidHandler neighborFluidHandler = neighborFluids.get(serverLevel, pos, dir);
+            ResourceHandler<FluidResource> neighborFluidHandler = neighborFluids.get(serverLevel, pos, dir);
             BlockEntity neighborBE = neighborFluidHandler == null ? null : lvl.getBlockEntity(pos.relative(dir));
             if (neighborBE instanceof AdvancedCoolerBlockEntity || neighborBE instanceof LiquidCoolerBlockEntity) {
                 continue;
@@ -407,34 +337,21 @@ case 2 -> {
                 FluidStack localFluid = fluidTank.getFluid();
                 int amountToDrain = Math.min(spaceLeft, 1000); // Pull up to 1000 mB per tick
 
-                if (localFluid.isEmpty()) {
-                    // Try to simulate draining up to 1000 mB from the neighbor to check what fluid they have
-                    FluidStack drainedSimulated = neighborFluidHandler.drain(amountToDrain, IFluidHandler.FluidAction.SIMULATE);
-                    if (!drainedSimulated.isEmpty()) {
-                        // Check if this fluid is coolable
-                        Identifier fluidKey = BuiltInRegistries.FLUID.getKey(drainedSimulated.getFluid());
-                        boolean isCoolable = false;
-                        for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
-                            if (def.fluidId().equals(fluidKey)) {
-                                isCoolable = true;
-                                break;
-                            }
-                        }
-                        if (isCoolable) {
-                            // Pull the fluid actively
-                            FluidStack drainedActive = neighborFluidHandler.drain(amountToDrain, IFluidHandler.FluidAction.EXECUTE);
-                            if (!drainedActive.isEmpty()) {
-                                fluidTank.fill(drainedActive, IFluidHandler.FluidAction.EXECUTE);
-                                setChanged();
-                            }
+                FluidResource wanted = localFluid.isEmpty() ? FluidResource.EMPTY : FluidResource.of(localFluid);
+                if (wanted.isEmpty()) {
+                    // Empty tank: take the first coolable fluid the neighbour holds
+                    for (int i = 0; i < neighborFluidHandler.size(); i++) {
+                        FluidResource candidate = neighborFluidHandler.getResource(i);
+                        if (!candidate.isEmpty() && neighborFluidHandler.getAmountAsLong(i) > 0 && isCoolable(candidate.getFluid())) {
+                            wanted = candidate;
+                            break;
                         }
                     }
-                } else {
-                    // Only try to pull matching fluid
-                    FluidStack targetToPullSimulate = new FluidStack(localFluid.getFluid(), amountToDrain);
-                    FluidStack drainedActive = neighborFluidHandler.drain(targetToPullSimulate, IFluidHandler.FluidAction.EXECUTE);
-                    if (!drainedActive.isEmpty()) {
-                        fluidTank.fill(drainedActive, IFluidHandler.FluidAction.EXECUTE);
+                }
+                if (!wanted.isEmpty()) {
+                    int drained = com.productivecows.transfer.Transfers.drain(neighborFluidHandler, wanted, amountToDrain, false);
+                    if (drained > 0) {
+                        fluidTank.fill(wanted.toStack(drained), false);
                         setChanged();
                     }
                 }
@@ -445,9 +362,9 @@ case 2 -> {
     private void tickAutoOutput(Level lvl, BlockPos pos) {
         ItemStack outputStack = itemHandler.getStackInSlot(4);
         if (!outputStack.isEmpty() && lvl instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            IItemHandler neighborItemHandler = neighborItems.get(serverLevel, pos, Direction.UP);
+            ResourceHandler<ItemResource> neighborItemHandler = neighborItems.get(serverLevel, pos, Direction.UP);
             if (neighborItemHandler != null) {
-                ItemStack remainder = ItemHandlerHelper.insertItem(neighborItemHandler, outputStack.copy(), false);
+                ItemStack remainder = com.productivecows.transfer.Transfers.insertItem(neighborItemHandler, outputStack.copy());
                 if (remainder.getCount() != outputStack.getCount()) {
                     itemHandler.setStackInSlot(4, remainder);
                     setChanged();
@@ -461,11 +378,11 @@ case 2 -> {
         if (!inputBucket.isEmpty()) {
             FluidStack bucketFluid = getFluidFromBucket(inputBucket);
             if (bucketFluid != null) {
-                int filled = fluidTank.fill(bucketFluid, IFluidHandler.FluidAction.SIMULATE);
+                int filled = fluidTank.fill(bucketFluid, true);
                 if (filled >= 1000) {
                     ItemStack outputSlot = itemHandler.getStackInSlot(1);
                     if (outputSlot.isEmpty() || (outputSlot.is(Items.BUCKET) && outputSlot.getCount() < outputSlot.getMaxStackSize())) {
-                        fluidTank.fill(bucketFluid, IFluidHandler.FluidAction.EXECUTE);
+                        fluidTank.fill(bucketFluid, false);
                         inputBucket.shrink(1);
                         if (outputSlot.isEmpty()) {
                             itemHandler.setStackInSlot(1, new ItemStack(Items.BUCKET));
@@ -480,35 +397,29 @@ case 2 -> {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        CompoundTag inventory = tag.getCompound("Inventory");
-        if (inventory.getInt("Size") < 6) {
-            // Saves from before the energy upgrade slot: widen the inventory before reading so no item is dropped
-            inventory.putInt("Size", 6);
-        }
-        this.itemHandler.deserializeNBT(registries, inventory);
-        this.fluidTank.readFromNBT(registries, tag.getCompound("FluidTank"));
-        this.energyStorage.setEnergy(tag.getInt("Energy"));
-        this.cookTime = tag.getInt("CookTime");
-        if (tag.contains("LastActiveFluid")) {
-            this.lastActiveFluid = Identifier.tryParse(tag.getString("LastActiveFluid"));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        // Saves from before the energy upgrade slot had 5 slots: their items still land in the same slots
+        this.itemHandler.load(input, "Inventory");
+        this.fluidTank.load(input, "FluidTank");
+        this.energyStorage.setEnergy(input.getIntOr("Energy", 0));
+        this.cookTime = input.getIntOr("CookTime", 0);
+        if (input.getString("LastActiveFluid").isPresent()) {
+            this.lastActiveFluid = Identifier.tryParse(input.getStringOr("LastActiveFluid", ""));
         } else {
             this.lastActiveFluid = null;
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Inventory", this.itemHandler.serializeNBT(registries));
-        CompoundTag tankTag = new CompoundTag();
-        this.fluidTank.writeToNBT(registries, tankTag);
-        tag.put("FluidTank", tankTag);
-        tag.putInt("Energy", this.energyStorage.getEnergyStored());
-        tag.putInt("CookTime", this.cookTime);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.itemHandler.save(output, "Inventory");
+        this.fluidTank.save(output, "FluidTank");
+        output.putInt("Energy", this.energyStorage.getEnergyStored());
+        output.putInt("CookTime", this.cookTime);
         if (this.lastActiveFluid != null) {
-            tag.putString("LastActiveFluid", this.lastActiveFluid.toString());
+            output.putString("LastActiveFluid", this.lastActiveFluid.toString());
         }
     }
 
@@ -524,15 +435,21 @@ case 2 -> {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
-        return tag;
+        return saveWithoutMetadata(registries);
     }
 
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) {
+            itemHandler.dropAll(level, pos);
+        }
     }
 
     @Override

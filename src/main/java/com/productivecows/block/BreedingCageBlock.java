@@ -58,20 +58,6 @@ public class BreedingCageBlock extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof BreedingCageBlockEntity breedingCage) {
-                net.minecraft.world.SimpleContainer container = new net.minecraft.world.SimpleContainer(breedingCage.getInventory().getSlots());
-                for (int i = 0; i < breedingCage.getInventory().getSlots(); i++) {
-                    container.setItem(i, breedingCage.getInventory().getStackInSlot(i));
-                }
-                net.minecraft.world.Containers.dropContents(level, pos, container);
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {

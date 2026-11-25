@@ -1,5 +1,7 @@
 package com.productivecows.block.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.productivecows.ProductiveCows;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.item.CapturedCowItem;
@@ -23,46 +25,27 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import com.productivecows.transfer.MachineItems;
 
 import java.util.Map;
+import com.productivecows.item.CowEntityData;
 
 public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider {
 
-    private final ItemStackHandler itemHandler = new ItemStackHandler(4) {
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot == 0 || slot == 1) {
-                // Only adults breed, as in vanilla
-                return stack.is(ProductiveCows.CAPTURED_COW.get()) && !com.productivecows.item.CapturedCowItem.isCalf(stack);
-            } else if (slot == 2) {
-                return stack.is(Items.WHEAT);
-            }
-            return false; // slot 3 is output
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot == 3) return stack; // Cannot insert into output
-            return super.insertItem(slot, stack, simulate);
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
+    private final MachineItems itemHandler = new MachineItems(4, (slot, stack) -> switch (slot) {
+        // Only adults breed, as in vanilla
+        case 0, 1 -> stack.is(ProductiveCows.CAPTURED_COW.get()) && !com.productivecows.item.CapturedCowItem.isCalf(stack);
+        case 2 -> stack.is(Items.WHEAT);
+        default -> false; // slot 3 is output
+    },
             // One cow per parent slot: the breeding cooldown is written on the item, so a stack would all go on cooldown
-            return slot == 0 || slot == 1 ? 1 : super.getSlotLimit(slot);
-        }
-    };
+            slot -> slot == 0 || slot == 1 ? 1 : 64,
+            slot -> setChanged());
 
     // Hoppers and pipes may only take the offspring; the menu uses itemHandler directly
-    private final net.neoforged.neoforge.items.IItemHandler automationItemHandler = new AutomationItemHandler(itemHandler, 3);
+    private final net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> automationItemHandler = new AutomationItemHandler(itemHandler, 3);
 
-    public net.neoforged.neoforge.items.IItemHandler getItemHandlerCapability() {
+    public net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> getItemHandlerCapability() {
         return automationItemHandler;
     }
 
@@ -199,12 +182,9 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private Identifier getCowDef(ItemStack stack) {
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if (tag.contains("CowDefinitionId")) {
-                return com.productivecows.data.MaterialCowDataLoader.resolveId(Identifier.tryParse(tag.getString("CowDefinitionId")));
-            }
+        CompoundTag tag = CowEntityData.read(stack);
+        if (tag.contains("CowDefinitionId")) {
+            return com.productivecows.data.MaterialCowDataLoader.resolveId(Identifier.tryParse(tag.getStringOr("CowDefinitionId", "")));
         }
         return null;
     }
@@ -216,33 +196,32 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
      */
     private void clearExpiredCooldown(int slot, long gameTime) {
         ItemStack stack = itemHandler.getStackInSlot(slot);
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData == null) {
+        if (!CowEntityData.has(stack)) {
             return;
         }
-        boolean hasLegacy = customData.contains(CapturedCowItem.LEGACY_BREEDING_COOLDOWN);
-        boolean expired = customData.contains(CapturedCowItem.BREEDING_COOLDOWN_UNTIL)
+        CompoundTag saved = CowEntityData.read(stack);
+        boolean hasLegacy = saved.contains(CapturedCowItem.LEGACY_BREEDING_COOLDOWN);
+        boolean expired = saved.contains(CapturedCowItem.BREEDING_COOLDOWN_UNTIL)
                 && CapturedCowItem.getBreedingCooldownRemaining(stack, gameTime) == 0;
         if (!hasLegacy && !expired) {
             return;
         }
         ItemStack updated = stack.copy();
-        updated.set(DataComponents.ENTITY_DATA, customData.update(tag -> {
+        CowEntityData.update(updated, ProductiveCows.MATERIAL_COW.get(), tag -> {
             tag.remove(CapturedCowItem.LEGACY_BREEDING_COOLDOWN);
             if (expired) {
                 tag.remove(CapturedCowItem.BREEDING_COOLDOWN_UNTIL);
             }
-        }));
+        });
         itemHandler.setStackInSlot(slot, updated);
     }
 
     private void applyBreedingCooldown(int slot, long cooldownUntil) {
         ItemStack updated = itemHandler.getStackInSlot(slot).copy();
-        CustomData customData = updated.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
-        updated.set(DataComponents.ENTITY_DATA, customData.update(tag -> {
+        CowEntityData.update(updated, ProductiveCows.MATERIAL_COW.get(), tag -> {
             tag.remove(CapturedCowItem.LEGACY_BREEDING_COOLDOWN);
             tag.putLong(CapturedCowItem.BREEDING_COOLDOWN_UNTIL, cooldownUntil);
-        }));
+        });
         itemHandler.setStackInSlot(slot, updated);
     }
 
@@ -279,9 +258,8 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
     private ItemStack createCowItem(Identifier defId) {
         ItemStack stack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
         CompoundTag entityData = new CompoundTag();
-        entityData.putString("id", "productivecows:material_cow");
         entityData.putString("CowDefinitionId", defId.toString());
-        stack.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+        CowEntityData.write(stack, ProductiveCows.MATERIAL_COW.get(), entityData);
         return stack;
     }
 
@@ -296,22 +274,30 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
         return output.getCount() + stack.getCount() <= output.getMaxStackSize();
     }
 
-    public ItemStackHandler getInventory() {
+    public MachineItems getInventory() {
         return itemHandler;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", itemHandler.serializeNBT(registries));
-        tag.putInt("progress", progress);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        itemHandler.save(output, "inventory");
+        output.putInt("progress", progress);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        itemHandler.deserializeNBT(registries, tag.getCompound("inventory"));
-        progress = tag.getInt("progress");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        itemHandler.load(input, "inventory");
+        progress = input.getIntOr("progress", 0);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null) {
+            itemHandler.dropAll(level, pos);
+        }
     }
 
     @Override

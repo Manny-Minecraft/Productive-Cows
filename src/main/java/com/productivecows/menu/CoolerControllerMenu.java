@@ -13,8 +13,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.productivecows.transfer.MachineItems;
+import com.productivecows.transfer.MachineSlot;
 
 /** GUI of the Cooler Controller: stored fluids, energy, tower size and the output buffer. */
 public class CoolerControllerMenu extends AbstractContainerMenu {
@@ -54,10 +54,10 @@ public class CoolerControllerMenu extends AbstractContainerMenu {
         this.blockEntity = be;
         this.data = data;
 
-        ItemStackHandler output = be instanceof CoolerControllerBlockEntity controller
-                ? controller.getOutputInventory() : new ItemStackHandler(CoolerControllerBlockEntity.OUTPUT_SLOTS);
+        MachineItems output = be instanceof CoolerControllerBlockEntity controller
+                ? controller.getOutputInventory() : new MachineItems(CoolerControllerBlockEntity.OUTPUT_SLOTS, (slot, stack) -> false, slot -> {});
         for (int i = 0; i < CoolerControllerBlockEntity.OUTPUT_SLOTS; i++) {
-            addSlot(new SlotItemHandler(output, i, OUTPUT_X + (i % 3) * 18, OUTPUT_Y + (i / 3) * 18) {
+            addSlot(new MachineSlot(output, i, OUTPUT_X + (i % 3) * 18, OUTPUT_Y + (i / 3) * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.productivecows.transfer.MachineSlot;
 
 public class LiquidCoolerMenu extends AbstractContainerMenu {
 
@@ -33,14 +33,14 @@ public class LiquidCoolerMenu extends AbstractContainerMenu {
 
         if (be instanceof LiquidCoolerBlockEntity cooler) {
             // Slot 0: Bucket emptying input. X=59, Y=17
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 0, 59, 17) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 0, 59, 17) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return getFluidFromBucket(stack) != null;
                 }
             });
             // Slot 1: Output empty bucket. X=59, Y=53
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 1, 59, 53) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 1, 59, 53) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -48,7 +48,7 @@ public class LiquidCoolerMenu extends AbstractContainerMenu {
             });
 
             // Slot 4: Output resource. X=133, Y=35
-            this.addSlot(new SlotItemHandler(cooler.getInventory(), 4, 133, 35) {
+            this.addSlot(new MachineSlot(cooler.getInventory(), 4, 133, 35) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

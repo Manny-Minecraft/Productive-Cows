@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.productivecows.transfer.MachineSlot;
 
 public class CowCageMenu extends AbstractContainerMenu {
 
@@ -32,7 +32,7 @@ public class CowCageMenu extends AbstractContainerMenu {
         this.data = data;
 
         if (be instanceof CowCageBlockEntity cage) {
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 0, 129, 34) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 0, 129, 34) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return (stack.is(ProductiveCows.CAPTURED_COW.get()) || stack.is(ProductiveCows.MATERIAL_COW_SPAWN_EGG.get()))
@@ -50,14 +50,14 @@ public class CowCageMenu extends AbstractContainerMenu {
                 }
             });
             // Slot 1: Empty bucket input
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 1, 79, 16) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 1, 79, 16) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.is(Items.BUCKET);
                 }
             });
             // Slot 2: Output bucket
-            this.addSlot(new SlotItemHandler(cage.getInventory(), 2, 79, 52) {
+            this.addSlot(new MachineSlot(cage.getInventory(), 2, 79, 52) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

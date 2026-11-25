@@ -25,8 +25,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import com.productivecows.transfer.MachineTank;
 import org.jetbrains.annotations.Nullable;
 
 public class LiquidCoolerBlock extends Block implements EntityBlock {
@@ -62,11 +63,11 @@ public class LiquidCoolerBlock extends Block implements EntityBlock {
         if (bucketFluid != null) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof LiquidCoolerBlockEntity cooler) {
-                FluidTank tank = cooler.getFluidTank();
-                int accepted = tank.fill(bucketFluid, IFluidHandler.FluidAction.SIMULATE);
+                MachineTank tank = cooler.getFluidTank();
+                int accepted = tank.fill(bucketFluid, true);
                 if (accepted >= 1000) {
                     if (!level.isClientSide()) {
-                        tank.fill(bucketFluid, IFluidHandler.FluidAction.EXECUTE);
+                        tank.fill(bucketFluid, false);
                         level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                         
                         ItemStack emptyBucket = new ItemStack(Items.BUCKET);
@@ -99,21 +100,6 @@ public class LiquidCoolerBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof LiquidCoolerBlockEntity cooler) {
-                net.minecraft.world.SimpleContainer container = new net.minecraft.world.SimpleContainer(cooler.getInventory().getSlots());
-                for (int i = 0; i < cooler.getInventory().getSlots(); i++) {
-                    container.setItem(i, cooler.getInventory().getStackInSlot(i));
-                }
-                Containers.dropContents(level, pos, container);
-                level.updateNeighbourForOutputSignal(pos, this);
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState> builder) {

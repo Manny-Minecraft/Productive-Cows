@@ -56,7 +56,7 @@ public class AdvancedCoolerScreen extends AbstractContainerScreen<AdvancedCooler
         int fluidAmount = menu.getFluidAmount();
         int fluidMax = menu.getFluidCapacity();
         if (fluidAmount > 0 && fluidMax > 0 && menu.getBlockEntity() instanceof AdvancedCoolerBlockEntity cooler) {
-            net.neoforged.neoforge.fluids.capability.templates.FluidTank tank = cooler.getFluidTank();
+            com.productivecows.transfer.MachineTank tank = cooler.getFluidTank();
             if (!tank.getFluid().isEmpty()) {
 int fillHeight = Math.min(52, (fluidAmount * 52) / fluidMax);
                 int fluidTopY = fluidGaugeY + 52 - fillHeight;

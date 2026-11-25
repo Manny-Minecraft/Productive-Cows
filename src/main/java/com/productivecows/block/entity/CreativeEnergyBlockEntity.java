@@ -7,50 +7,40 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 
 /** Pushes as much RF as each neighbour accepts every tick, and gives any amount to whoever pulls. */
 public class CreativeEnergyBlockEntity extends BlockEntity {
 
-    private static final IEnergyStorage INFINITE = new IEnergyStorage() {
+    private static final EnergyHandler INFINITE = new EnergyHandler() {
         @Override
-        public int receiveEnergy(int toReceive, boolean simulate) {
+        public long getAmountAsLong() {
+            return Long.MAX_VALUE;
+        }
+
+        @Override
+        public long getCapacityAsLong() {
+            return Long.MAX_VALUE;
+        }
+
+        @Override
+        public int insert(int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
             return 0;
         }
 
         @Override
-        public int extractEnergy(int toExtract, boolean simulate) {
-            return Math.max(0, toExtract);
-        }
-
-        @Override
-        public int getEnergyStored() {
-            return Integer.MAX_VALUE;
-        }
-
-        @Override
-        public int getMaxEnergyStored() {
-            return Integer.MAX_VALUE;
-        }
-
-        @Override
-        public boolean canExtract() {
-            return true;
-        }
-
-        @Override
-        public boolean canReceive() {
-            return false;
+        public int extract(int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+            return Math.max(0, amount);
         }
     };
 
-    private final NeighborCapabilities<IEnergyStorage> neighbors = new NeighborCapabilities<>(Capabilities.EnergyStorage.BLOCK);
+    private final NeighborCapabilities<EnergyHandler> neighbors = new NeighborCapabilities<>(Capabilities.Energy.BLOCK);
 
     public CreativeEnergyBlockEntity(BlockPos pos, BlockState state) {
         super(ProductiveCows.CREATIVE_ENERGY_BE.get(), pos, state);
     }
 
-    public IEnergyStorage getEnergyStorageCapability() {
+    public EnergyHandler getEnergyStorageCapability() {
         return INFINITE;
     }
 
@@ -59,9 +49,9 @@ public class CreativeEnergyBlockEntity extends BlockEntity {
             return;
         }
         for (Direction side : Direction.values()) {
-            IEnergyStorage target = neighbors.get(serverLevel, worldPosition, side);
-            if (target != null && target.canReceive()) {
-                target.receiveEnergy(Integer.MAX_VALUE, false);
+            EnergyHandler target = neighbors.get(serverLevel, worldPosition, side);
+            if (target != null) {
+                com.productivecows.transfer.Transfers.giveEnergy(target, Integer.MAX_VALUE);
             }
         }
     }

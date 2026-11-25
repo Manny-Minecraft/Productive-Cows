@@ -1,7 +1,9 @@
 package com.productivecows.block.entity;
 
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
  * Item handler exposed to hoppers and pipes. Insertion goes through the machine's own
@@ -9,13 +11,12 @@ import net.neoforged.neoforge.items.IItemHandler;
  * so automation cannot pull parents, input buckets or upgrades out of a machine.
  * Menus keep using the machine's handler directly, so players can still take any item.
  */
-public class AutomationItemHandler implements IItemHandler {
+public class AutomationItemHandler extends DelegatingResourceHandler<ItemResource> {
 
-    private final IItemHandler inner;
     private final int[] outputSlots;
 
-    public AutomationItemHandler(IItemHandler inner, int... outputSlots) {
-        this.inner = inner;
+    public AutomationItemHandler(ResourceHandler<ItemResource> inner, int... outputSlots) {
+        super(inner);
         this.outputSlots = outputSlots;
     }
 
@@ -29,35 +30,21 @@ public class AutomationItemHandler implements IItemHandler {
     }
 
     @Override
-    public int getSlots() {
-        return inner.getSlots();
+    public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+        return isOutput(index) ? super.extract(index, resource, amount, transaction) : 0;
     }
 
     @Override
-    public ItemStack getStackInSlot(int slot) {
-        return inner.getStackInSlot(slot);
-    }
-
-    @Override
-    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        return inner.insertItem(slot, stack, simulate);
-    }
-
-    @Override
-    public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (!isOutput(slot)) {
-            return ItemStack.EMPTY;
+    public int extract(ItemResource resource, int amount, TransactionContext transaction) {
+        int extracted = 0;
+        for (int slot : outputSlots) {
+            if (extracted >= amount) {
+                break;
+            }
+            if (resource.equals(getResource(slot))) {
+                extracted += super.extract(slot, resource, amount - extracted, transaction);
+            }
         }
-        return inner.extractItem(slot, amount, simulate);
-    }
-
-    @Override
-    public int getSlotLimit(int slot) {
-        return inner.getSlotLimit(slot);
-    }
-
-    @Override
-    public boolean isItemValid(int slot, ItemStack stack) {
-        return inner.isItemValid(slot, stack);
+        return extracted;
     }
 }

@@ -1,5 +1,7 @@
 package com.productivecows.block.entity;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.productivecows.ProductiveCows;
 import com.productivecows.block.cooler.CoolerPortBlock;
 import net.minecraft.core.BlockPos;
@@ -7,9 +9,10 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -55,34 +58,34 @@ public class CoolerPortBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    public IFluidHandler getFluidHandlerCapability() {
+    public ResourceHandler<FluidResource> getFluidHandlerCapability() {
         CoolerControllerBlockEntity controller = controller();
         return controller != null && mode() == CoolerPortBlock.Mode.INPUT ? controller.getFluidInput() : null;
     }
 
     @Nullable
-    public IEnergyStorage getEnergyStorageCapability() {
+    public EnergyHandler getEnergyStorageCapability() {
         CoolerControllerBlockEntity controller = controller();
         return controller != null && mode() == CoolerPortBlock.Mode.INPUT ? controller.getEnergyInput() : null;
     }
 
     @Nullable
-    public IItemHandler getItemHandlerCapability() {
+    public ResourceHandler<ItemResource> getItemHandlerCapability() {
         CoolerControllerBlockEntity controller = controller();
         return controller != null && mode() == CoolerPortBlock.Mode.OUTPUT ? controller.getItemOutput() : null;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (controllerPos != null) {
-            tag.putLong("Controller", controllerPos.asLong());
+            output.putLong("Controller", controllerPos.asLong());
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        controllerPos = tag.contains("Controller") ? BlockPos.of(tag.getLong("Controller")) : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        controllerPos = input.getLong("Controller").map(BlockPos::of).orElse(null);
     }
 }
