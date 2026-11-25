@@ -83,22 +83,18 @@ public class ModFluids {
             sourceHolder[0] = this.source;
             flowingHolder[0] = this.flowing;
 
-            this.block = ProductiveCows.BLOCKS.register(name, () -> new LiquidBlock(
-                    this.source.get(),
-                    BlockBehaviour.Properties.ofFullCopy(isMolten ? Blocks.LAVA : Blocks.WATER)
-                            .noCollission()
+            this.block = ProductiveCows.BLOCKS.registerBlock(name, props -> new LiquidBlock(
+                    this.source.get(), props), BlockBehaviour.Properties.ofFullCopy(isMolten ? Blocks.LAVA : Blocks.WATER)
+                            .noCollision()
                             .strength(100.0F)
                             .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
                             .noLootTable()
-                            .liquid()
-            ));
+                            .liquid());
 
-            this.bucket = ProductiveCows.ITEMS.register(name + "_bucket", () -> new BucketItem(
-                    this.source.get(),
-                    new Item.Properties()
+            this.bucket = ProductiveCows.ITEMS.registerItem(name + "_bucket", props -> new BucketItem(
+                    this.source.get(), props), new Item.Properties()
                             .craftRemainder(Items.BUCKET)
-                            .stacksTo(1)
-            ));
+                            .stacksTo(1));
 
             // Link block and bucket in properties
             this.properties.block(this.block).bucket(this.bucket);

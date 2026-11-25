@@ -20,7 +20,7 @@ public class CapturedCowItemRenderer extends BlockEntityWithoutLevelRenderer {
     
     private static CapturedCowItemRenderer instance;
     private MaterialCowEntity cachedCow;
-    private net.minecraft.world.entity.animal.Cow cachedVanillaCow;
+    private net.minecraft.world.entity.animal.cow.Cow cachedVanillaCow;
 
     public CapturedCowItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
@@ -37,12 +37,11 @@ public class CapturedCowItemRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         if (Minecraft.getInstance().level == null) return;
         
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if ("minecraft:cow".equals(tag.getString("id"))) {
+        if (com.productivecows.item.CowEntityData.has(stack)) {
+            CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
+            if (com.productivecows.item.CowEntityData.type(stack) == net.minecraft.world.entity.EntityType.COW) {
                 if (this.cachedVanillaCow == null || this.cachedVanillaCow.level() != Minecraft.getInstance().level) {
-                    this.cachedVanillaCow = new net.minecraft.world.entity.animal.Cow(net.minecraft.world.entity.EntityType.COW, Minecraft.getInstance().level);
+                    this.cachedVanillaCow = new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityType.COW, Minecraft.getInstance().level);
                 }
                 this.cachedVanillaCow.setCustomNameVisible(false);
                 this.cachedVanillaCow.setCustomName(null);
@@ -76,7 +75,7 @@ public class CapturedCowItemRenderer extends BlockEntityWithoutLevelRenderer {
                 return;
             }
             if (tag.contains("CowDefinitionId")) {
-                String idStr = tag.getString("CowDefinitionId");
+                String idStr = tag.getStringOr("CowDefinitionId", "");
                 Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     CowDefinition def = ClientCowData.getDefinition(defId);

@@ -31,7 +31,6 @@ public class CowStickItem extends Item {
                     ItemStack cowStack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
                     
                     CompoundTag entityData = new CompoundTag();
-                    entityData.putString("id", "productivecows:material_cow");
                     entityData.putString("CowDefinitionId", defId.toString());
                     entityData.putInt("MilkingCooldown", cow.getMilkingCooldown());
                     com.productivecows.genetics.CowStatsNbt.write(entityData, cow.getStats());
@@ -44,7 +43,7 @@ public class CowStickItem extends Item {
                         }
                     }
                     
-                    cowStack.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+                    com.productivecows.item.CowEntityData.write(cowStack, ProductiveCows.MATERIAL_COW.get(), entityData);
                     
                     ItemEntity itemEntity = new ItemEntity(
                             player.level(), cow.getX(), cow.getY(), cow.getZ(), cowStack
@@ -54,7 +53,7 @@ public class CowStickItem extends Item {
                     
                     cow.discard();
                     
-                    stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                    stack.hurtAndBreak(1, player, hand);
                     
                     if (player.level() instanceof ServerLevel serverLevel) {
                         serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
@@ -64,13 +63,12 @@ public class CowStickItem extends Item {
                     }
                 }
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide());
-        } else if (target.getType() == net.minecraft.world.entity.EntityType.COW && target instanceof net.minecraft.world.entity.animal.Cow cow) {
+            return InteractionResult.SUCCESS;
+        } else if (target.getType() == net.minecraft.world.entity.EntityType.COW && target instanceof net.minecraft.world.entity.animal.cow.Cow cow) {
             // Plain cows only: a mooshroom or another mod's cow would be released back as a plain cow
             if (!player.level().isClientSide()) {
                 ItemStack cowStack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
                 CompoundTag entityData = new CompoundTag();
-                entityData.putString("id", "minecraft:cow");
                 CapturedCowItem.saveAge(entityData, cow);
                 
                 if (cow.hasCustomName()) {
@@ -80,7 +78,7 @@ public class CowStickItem extends Item {
                     }
                 }
                 
-                cowStack.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+                com.productivecows.item.CowEntityData.write(cowStack, net.minecraft.world.entity.EntityType.COW, entityData);
                 
                 ItemEntity itemEntity = new ItemEntity(
                         player.level(), cow.getX(), cow.getY(), cow.getZ(), cowStack
@@ -90,7 +88,7 @@ public class CowStickItem extends Item {
                 
                 cow.discard();
                 
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand);
                 
                 if (player.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
@@ -99,7 +97,7 @@ public class CowStickItem extends Item {
                             SoundEvents.CHICKEN_EGG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
                 }
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }

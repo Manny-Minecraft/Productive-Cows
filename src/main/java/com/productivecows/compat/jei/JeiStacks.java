@@ -27,29 +27,27 @@ final class JeiStacks {
     private JeiStacks() {}
 
     static ItemStack capturedCow(Identifier defId) {
-        return withCow(new ItemStack(ProductiveCows.CAPTURED_COW.get()), "productivecows:material_cow", defId);
+        return withCow(new ItemStack(ProductiveCows.CAPTURED_COW.get()), defId);
     }
 
     static ItemStack capturedVanillaCow() {
         ItemStack stack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
         CompoundTag entityData = new CompoundTag();
-        entityData.putString("id", "minecraft:cow");
-        stack.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+        com.productivecows.item.CowEntityData.write(stack, net.minecraft.world.entity.EntityType.COW, entityData);
         return stack;
     }
 
     static ItemStack spawnEgg(Identifier defId) {
-        return withCow(new ItemStack(ProductiveCows.MATERIAL_COW_SPAWN_EGG.get()), "productivecows:material_cow", defId);
+        return withCow(new ItemStack(ProductiveCows.MATERIAL_COW_SPAWN_EGG.get()), defId);
     }
 
-    private static ItemStack withCow(ItemStack stack, String entity, Identifier defId) {
+    private static ItemStack withCow(ItemStack stack, Identifier defId) {
         if (defId == null) {
             return ItemStack.EMPTY;
         }
         CompoundTag entityData = new CompoundTag();
-        entityData.putString("id", entity);
         entityData.putString("CowDefinitionId", defId.toString());
-        stack.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+        com.productivecows.item.CowEntityData.write(stack, ProductiveCows.MATERIAL_COW.get(), entityData);
         return stack;
     }
 

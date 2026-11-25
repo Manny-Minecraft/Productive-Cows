@@ -31,7 +31,19 @@ public final class CowStatsNbt {
     }
 
     private static int level(CompoundTag tag, String key) {
-        return tag.contains(key) ? tag.getInt(key) : 1;
+        return tag.getIntOr(key, 1);
+    }
+
+    public static CowStats read(net.minecraft.world.level.storage.ValueInput input) {
+        return new CowStats(input.getIntOr(YIELD, 1), input.getIntOr(METABOLISM, 1), input.getIntOr(FERTILITY, 1)).clamp(max());
+    }
+
+    public static void write(net.minecraft.world.level.storage.ValueOutput output, CowStats stats) {
+        if (!stats.isBase()) {
+            output.putInt(YIELD, stats.yield());
+            output.putInt(METABOLISM, stats.metabolism());
+            output.putInt(FERTILITY, stats.fertility());
+        }
     }
 
     public static void write(CompoundTag tag, CowStats stats) {
@@ -48,15 +60,13 @@ public final class CowStatsNbt {
 
     /** Stats of a captured cow or spawn egg; 1/1/1 when it carries none. */
     public static CowStats of(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.ENTITY_DATA);
-        return data == null ? CowStats.BASE : read(data.getUnsafe());
+        return read(com.productivecows.item.CowEntityData.read(stack));
     }
 
     /** A copy of the stack carrying these stats. */
     public static ItemStack with(ItemStack stack, CowStats stats) {
         ItemStack copy = stack.copy();
-        CustomData data = copy.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
-        copy.set(DataComponents.ENTITY_DATA, data.update(tag -> write(tag, stats)));
+        com.productivecows.item.CowEntityData.update(copy, com.productivecows.ProductiveCows.MATERIAL_COW.get(), tag -> write(tag, stats));
         return copy;
     }
 

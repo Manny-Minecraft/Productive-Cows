@@ -57,11 +57,10 @@ public class ClientModBusEvents {
         }
         
         event.register((stack, tintIndex) -> {
-            net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.ENTITY_DATA);
-            if (customData != null) {
-                CompoundTag tag = customData.copyTag();
+            if (com.productivecows.item.CowEntityData.has(stack)) {
+                CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
                 if (tag.contains("CowDefinitionId")) {
-                    String idStr = tag.getString("CowDefinitionId");
+                    String idStr = tag.getStringOr("CowDefinitionId", "");
                     Identifier defId = Identifier.tryParse(idStr);
                     if (defId != null) {
                         CowDefinition def = ClientCowData.getDefinition(defId);
@@ -83,11 +82,10 @@ public class ClientModBusEvents {
         }, ProductiveCows.MATERIAL_COW_SPAWN_EGG.get());
 
         event.register((stack, tintIndex) -> {
-            net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.ENTITY_DATA);
-            if (customData != null) {
-                CompoundTag tag = customData.copyTag();
+            if (com.productivecows.item.CowEntityData.has(stack)) {
+                CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
                 if (tag.contains("CowDefinitionId")) {
-                    String idStr = tag.getString("CowDefinitionId");
+                    String idStr = tag.getStringOr("CowDefinitionId", "");
                     Identifier defId = Identifier.tryParse(idStr);
                     if (defId != null) {
                         CowDefinition def = ClientCowData.getDefinition(defId);

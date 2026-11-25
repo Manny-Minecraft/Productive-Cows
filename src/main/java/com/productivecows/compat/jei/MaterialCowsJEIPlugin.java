@@ -30,7 +30,7 @@ public class MaterialCowsJEIPlugin implements IModPlugin {
             if (customData != null) {
                 net.minecraft.nbt.CompoundTag tag = customData.copyTag();
                 if (tag.contains("CowDefinitionId")) {
-                    return tag.getString("CowDefinitionId");
+                    return tag.getStringOr("CowDefinitionId", "");
                 }
             }
             return mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE;

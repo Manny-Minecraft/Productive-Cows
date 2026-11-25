@@ -7,7 +7,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -17,9 +16,9 @@ import java.util.ArrayList;
 public class CommonGameEvents {
 
     @SubscribeEvent
-    public static void onAddReloadListeners(AddReloadListenerEvent event) {
+    public static void onAddReloadListeners(net.neoforged.neoforge.event.AddServerReloadListenersEvent event) {
         // Register our custom JSON reload listener to the server's resource reload listener list
-        event.addListener(new MaterialCowDataLoader());
+        event.addListener(Identifier.fromNamespaceAndPath(com.productivecows.ProductiveCows.MODID, "cow_definitions"), new MaterialCowDataLoader());
     }
 
     @SubscribeEvent
@@ -44,7 +43,7 @@ public class CommonGameEvents {
         net.minecraft.world.entity.Entity target = event.getTarget();
 
         // Plain cows only: not mooshrooms, material cows or other mods' Cow subclasses
-        if (target.getType() == net.minecraft.world.entity.EntityType.COW && target instanceof net.minecraft.world.entity.animal.Cow vanillaCow) {
+        if (target.getType() == net.minecraft.world.entity.EntityType.COW && target instanceof net.minecraft.world.entity.animal.cow.Cow vanillaCow) {
             String targetDef = null;
             boolean isBucket = false;
 
@@ -63,9 +62,9 @@ public class CommonGameEvents {
             if (targetDef != null) {
                 net.minecraft.world.level.Level level = event.getLevel();
                 if (!level.isClientSide() && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                    com.productivecows.entity.MaterialCowEntity materialCow = com.productivecows.ProductiveCows.MATERIAL_COW.get().create(serverLevel);
+                    com.productivecows.entity.MaterialCowEntity materialCow = com.productivecows.ProductiveCows.MATERIAL_COW.get().create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
                     if (materialCow != null) {
-                        materialCow.moveTo(vanillaCow.getX(), vanillaCow.getY(), vanillaCow.getZ(), vanillaCow.getYRot(), vanillaCow.getXRot());
+                        materialCow.snapTo(vanillaCow.getX(), vanillaCow.getY(), vanillaCow.getZ(), vanillaCow.getYRot(), vanillaCow.getXRot());
                         materialCow.setAge(vanillaCow.getAge());
                         materialCow.setCowDefinitionId(Identifier.fromNamespaceAndPath(com.productivecows.ProductiveCows.MODID, targetDef));
                         

@@ -37,8 +37,7 @@ public class CapturedCowItem extends Item {
     }
 
     public static boolean isCalf(ItemStack stack) {
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        return customData != null && customData.getUnsafe().getInt(AGE) < 0;
+        return CowEntityData.read(stack).getIntOr(AGE, 0) < 0;
     }
 
     /** Writes the cow's age into captured cow data; adults with age 0 keep no key so they stay stackable. */
@@ -50,11 +49,11 @@ public class CapturedCowItem extends Item {
 
     /** Remaining breeding cooldown in ticks, 0 when the cow can breed. */
     public static long getBreedingCooldownRemaining(ItemStack stack, long gameTime) {
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData == null || !customData.contains(BREEDING_COOLDOWN_UNTIL)) {
+        CompoundTag tag = CowEntityData.read(stack);
+        if (!tag.contains(BREEDING_COOLDOWN_UNTIL)) {
             return 0;
         }
-        return Math.max(0, customData.getUnsafe().getLong(BREEDING_COOLDOWN_UNTIL) - gameTime);
+        return Math.max(0, tag.getLongOr(BREEDING_COOLDOWN_UNTIL, 0L) - gameTime);
     }
 
     @Override
@@ -72,16 +71,15 @@ public class CapturedCowItem extends Item {
         }
 
         ItemStack stack = context.getItemInHand();
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if ("minecraft:cow".equals(tag.getString("id"))) {
-                net.minecraft.world.entity.animal.Cow cow = new net.minecraft.world.entity.animal.Cow(net.minecraft.world.entity.EntityType.COW, level);
+        if (com.productivecows.item.CowEntityData.has(stack)) {
+            CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
+            if (com.productivecows.item.CowEntityData.type(stack) == net.minecraft.world.entity.EntityType.COW) {
+                net.minecraft.world.entity.animal.cow.Cow cow = new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityType.COW, level);
                 if (stack.has(DataComponents.CUSTOM_NAME)) {
                     cow.setCustomName(stack.get(DataComponents.CUSTOM_NAME));
                 }
-                cow.setAge(tag.getInt(AGE));
-                cow.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                cow.setAge(tag.getIntOr(AGE, 0));
+                cow.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                 level.addFreshEntity(cow);
                 level.playSound(null, spawnPos, SoundEvents.COW_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.0F);
                 if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
@@ -90,7 +88,7 @@ public class CapturedCowItem extends Item {
                 return InteractionResult.CONSUME;
             }
             if (tag.contains("CowDefinitionId")) {
-                String idStr = tag.getString("CowDefinitionId");
+                String idStr = tag.getStringOr("CowDefinitionId", "");
                 Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     MaterialCowEntity cow = new MaterialCowEntity(ProductiveCows.MATERIAL_COW.get(), level);
@@ -98,9 +96,9 @@ public class CapturedCowItem extends Item {
                     
                     // Set milking cooldown: if none, default to 24000 ticks (20 min) to prevent exploits
                     if (tag.contains("MilkingCooldown")) {
-                        cow.setMilkingCooldown(tag.getInt("MilkingCooldown"));
+                        cow.setMilkingCooldown(tag.getIntOr("MilkingCooldown", 0));
                     } else if (tag.contains("milkingCooldown")) {
-                        cow.setMilkingCooldown(tag.getInt("milkingCooldown"));
+                        cow.setMilkingCooldown(tag.getIntOr("milkingCooldown", 0));
                     } else {
                         cow.setMilkingCooldown(24000);
                     }
@@ -108,9 +106,9 @@ public class CapturedCowItem extends Item {
                     if (stack.has(DataComponents.CUSTOM_NAME)) {
                         cow.setCustomName(stack.get(DataComponents.CUSTOM_NAME));
                     }
-                    cow.setAge(tag.getInt(AGE));
+                    cow.setAge(tag.getIntOr(AGE, 0));
 
-                    cow.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                    cow.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                     level.addFreshEntity(cow);
 
                     level.playSound(null, spawnPos, SoundEvents.COW_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -129,18 +127,17 @@ public class CapturedCowItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
             java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if ("minecraft:cow".equals(tag.getString("id"))) {
+        if (com.productivecows.item.CowEntityData.has(stack)) {
+            CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
+            if (com.productivecows.item.CowEntityData.type(stack) == net.minecraft.world.entity.EntityType.COW) {
                 tooltip.accept(Component.translatable("entity.minecraft.cow").withStyle(ChatFormatting.GRAY));
-                if (tag.getInt(AGE) < 0) {
+                if (tag.getIntOr(AGE, 0) < 0) {
                     tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.calf").withStyle(ChatFormatting.AQUA));
                 }
                 return;
             }
             if (tag.contains("CowDefinitionId")) {
-                String idStr = tag.getString("CowDefinitionId");
+                String idStr = tag.getStringOr("CowDefinitionId", "");
                 Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     // Check definition (both on client and server depending on logical side, 
@@ -152,16 +149,16 @@ public class CapturedCowItem extends Item {
                     } else {
                         tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.unknown", defId.getPath()).withStyle(ChatFormatting.RED));
                     }
-                    if (tag.getInt(AGE) < 0) {
+                    if (tag.getIntOr(AGE, 0) < 0) {
                         tooltip.accept(Component.translatable("tooltip.productivecows.captured_cow.calf").withStyle(ChatFormatting.AQUA));
                     }
-                    tooltip.addAll(com.productivecows.genetics.CowStatsNbt.describe(com.productivecows.genetics.CowStatsNbt.read(tag)));
+                    com.productivecows.genetics.CowStatsNbt.describe(com.productivecows.genetics.CowStatsNbt.read(tag)).forEach(tooltip);
                     
                     int cooldown = 0;
                     if (tag.contains("MilkingCooldown")) {
-                        cooldown = tag.getInt("MilkingCooldown");
+                        cooldown = tag.getIntOr("MilkingCooldown", 0);
                     } else if (tag.contains("milkingCooldown")) {
-                        cooldown = tag.getInt("milkingCooldown");
+                        cooldown = tag.getIntOr("milkingCooldown", 0);
                     }
                     
                     if (cooldown > 0) {
@@ -192,14 +189,13 @@ public class CapturedCowItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        CustomData customData = stack.get(DataComponents.ENTITY_DATA);
-        if (customData != null) {
-            CompoundTag tag = customData.copyTag();
-            if ("minecraft:cow".equals(tag.getString("id"))) {
+        if (com.productivecows.item.CowEntityData.has(stack)) {
+            CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
+            if (com.productivecows.item.CowEntityData.type(stack) == net.minecraft.world.entity.EntityType.COW) {
                 return Component.translatable("entity.minecraft.cow");
             }
             if (tag.contains("CowDefinitionId")) {
-                String idStr = tag.getString("CowDefinitionId");
+                String idStr = tag.getStringOr("CowDefinitionId", "");
                 Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     CowDefinition def = ProductiveCows.getDisplayDefinition(defId);
@@ -212,13 +208,4 @@ public class CapturedCowItem extends Item {
         return super.getName(stack);
     }
 
-    @Override
-    public void initializeClient(java.util.function.Consumer<net.neoforged.neoforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
-            @Override
-            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return com.productivecows.client.renderer.CapturedCowItemRenderer.getInstance();
-            }
-        });
-    }
 }

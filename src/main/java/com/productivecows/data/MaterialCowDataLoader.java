@@ -15,9 +15,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener {
+public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener<CowDefinition> {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     
     // Directory we read from: data/<namespace>/cows/
     private static final String DIRECTORY = "cows";
@@ -25,30 +24,22 @@ public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener {
     private static Map<Identifier, CowDefinition> DEFINITIONS = Collections.emptyMap();
 
     public MaterialCowDataLoader() {
-        super(GSON, DIRECTORY);
+        // The parent reads the files, skips those whose neoforge:conditions fail (e.g. cows for other mods' metals,
+        // which only load when that mod is installed) and logs the ones that don't parse
+        super(CowDefinition.CODEC, net.minecraft.resources.FileToIdConverter.json(DIRECTORY));
     }
 
     @Override
-    protected void apply(Map<Identifier, JsonElement> objectMap, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
+    protected void apply(Map<Identifier, CowDefinition> definitions, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
         Map<Identifier, CowDefinition> newDefinitions = new HashMap<>();
 
-        var ops = makeConditionalOps();
-        objectMap.forEach((location, jsonElement) -> {
-            // e.g. cows for other mods' metals, which only load when that mod is installed
-            if (!net.neoforged.neoforge.common.conditions.ICondition.conditionsMatched(ops, jsonElement)) {
-                LOGGER.debug("Skipping material cow definition {}: conditions not met", location);
-                return;
+        definitions.forEach((location, definition) -> {
+            String problem = validate(definition);
+            if (problem != null) {
+                LOGGER.warn("Skipping material cow definition {}: {}", location, problem);
+            } else {
+                newDefinitions.put(location, definition.withId(location));
             }
-            CowDefinition.CODEC.parse(ops, jsonElement)
-                    .resultOrPartial(error -> LOGGER.error("Failed to parse material cow definition {}: {}", location, error))
-                    .ifPresent(definition -> {
-                        String problem = validate(definition);
-                        if (problem != null) {
-                            LOGGER.warn("Skipping material cow definition {}: {}", location, problem);
-                        } else {
-                            newDefinitions.put(location, definition.withId(location));
-                        }
-                    });
         });
 
         // PORT (step B3): KubeJS has no build for 1.21.11, so its cows come back together with the integration on 26.1.2

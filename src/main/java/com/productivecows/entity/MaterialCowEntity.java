@@ -18,10 +18,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -113,28 +115,24 @@ public class MaterialCowEntity extends Cow {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         Identifier id = getCowDefinitionId();
-        tag.putString("CowDefinitionId", id == null ? "" : id.toString());
-        tag.putInt("MilkingCooldown", this.getMilkingCooldown());
-        com.productivecows.genetics.CowStatsNbt.write(tag, stats);
+        output.putString("CowDefinitionId", id == null ? "" : id.toString());
+        output.putInt("MilkingCooldown", this.getMilkingCooldown());
+        com.productivecows.genetics.CowStatsNbt.write(output, stats);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        if (tag.contains("CowDefinitionId")) {
-            String idStr = tag.getString("CowDefinitionId");
-            if (!idStr.isEmpty()) {
-                setCowDefinitionId(MaterialCowDataLoader.resolveId(Identifier.tryParse(idStr)));
-            }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        String idStr = input.getStringOr("CowDefinitionId", "");
+        if (!idStr.isEmpty()) {
+            setCowDefinitionId(MaterialCowDataLoader.resolveId(Identifier.tryParse(idStr)));
         }
-        if (tag.contains("MilkingCooldown")) {
-            setMilkingCooldown(tag.getInt("MilkingCooldown"));
-        }
+        input.getInt("MilkingCooldown").ifPresent(this::setMilkingCooldown);
         // Also reached by spawn eggs and captured cows, whose ENTITY_DATA is loaded into the new cow
-        stats = com.productivecows.genetics.CowStatsNbt.read(tag);
+        stats = com.productivecows.genetics.CowStatsNbt.read(input);
     }
 
     @Override
@@ -147,7 +145,7 @@ public class MaterialCowEntity extends Cow {
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         
         // Only assign a random definition if none has been set yet (e.g. from NBT summon commands or breeding)
@@ -155,13 +153,13 @@ public class MaterialCowEntity extends Cow {
             var definitions = MaterialCowDataLoader.getDefinitions().values();
             if (!definitions.isEmpty()) {
                 var list = new ArrayList<>(definitions);
-                var randomDef = list.get(this.random.nextInt(list.size()));
+                var randomDef = list.get(this.getRandom().nextInt(list.size()));
                 this.setCowDefinitionId(randomDef.id());
             }
         }
 
         // Set milking cooldown to 24,000 ticks (20 minutes) if spawned from a spawn egg to prevent infinite milking exploits
-        if (spawnType == MobSpawnType.SPAWN_EGG) {
+        if (spawnType == EntitySpawnReason.SPAWN_ITEM_USE) {
             this.setMilkingCooldown(bucketCooldown());
         }
         
@@ -209,7 +207,7 @@ public class MaterialCowEntity extends Cow {
                     player.displayClientMessage(Component.translatable("message.productivecows.cow.no_definition"), true);
                 }
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return InteractionResult.SUCCESS;
         }
 
         return super.mobInteract(player, hand);
@@ -217,7 +215,7 @@ public class MaterialCowEntity extends Cow {
 
     @Override
     public MaterialCowEntity getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        MaterialCowEntity baby = ProductiveCows.MATERIAL_COW.get().create(level);
+        MaterialCowEntity baby = ProductiveCows.MATERIAL_COW.get().create(level, EntitySpawnReason.BREEDING);
         if (baby != null && otherParent instanceof MaterialCowEntity otherMC) {
             Identifier parentA = this.getCowDefinitionId();
             Identifier parentB = otherMC.getCowDefinitionId();
@@ -240,7 +238,7 @@ public class MaterialCowEntity extends Cow {
                 if (mutationDef != null) {
                     // Mutation recipe exists! Roll based on its configured breed chance.
                     double chance = mutationDef.breedChance();
-                    if (this.random.nextDouble() < chance) {
+                    if (this.getRandom().nextDouble() < chance) {
                         babyId = mutationDef.id();
                     }
                 }
@@ -248,13 +246,13 @@ public class MaterialCowEntity extends Cow {
                 // 2. If no mutation recipe exists or the mutation roll failed,
                 // fall back to a 50/50 genetic inheritance from the parents.
                 if (babyId == null) {
-                    babyId = this.random.nextBoolean() ? parentA : parentB;
+                    babyId = this.getRandom().nextBoolean() ? parentA : parentB;
                 }
 
                 baby.setCowDefinitionId(babyId);
                 // Calves inherit their parents' stats, as in the Breeding Cage
                 baby.setStats(com.productivecows.genetics.CowStats.breed(this.stats, otherMC.stats, com.productivecows.genetics.CowStatsNbt.max(),
-                        com.productivecows.Config.cowStatGrowthChance, com.productivecows.Config.cowStatMinGrowthChance, this.random::nextDouble));
+                        com.productivecows.Config.cowStatGrowthChance, com.productivecows.Config.cowStatMinGrowthChance, this.getRandom()::nextDouble));
             }
         }
         return baby;
