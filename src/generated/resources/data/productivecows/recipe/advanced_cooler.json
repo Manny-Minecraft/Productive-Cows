@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": {
-      "item": "productivecows:liquid_cooler"
-    },
-    "D": {
-      "tag": "c:gems/diamond"
-    },
-    "G": {
-      "tag": "c:ingots/gold"
-    }
+    "C": "productivecows:liquid_cooler",
+    "D": "#c:gems/diamond",
+    "G": "#c:ingots/gold"
   },
   "pattern": [
     "DGD",

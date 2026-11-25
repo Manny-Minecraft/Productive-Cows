@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:bucket"
-    },
-    "C": {
-      "item": "productivecows:cooler_block"
-    },
-    "G": {
-      "tag": "c:glass_blocks/colorless"
-    }
+    "B": "minecraft:bucket",
+    "C": "productivecows:cooler_block",
+    "G": "#c:glass_blocks/colorless"
   },
   "pattern": [
     "CGC",

@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": {
-      "tag": "c:ingots/gold"
-    },
-    "L": {
-      "item": "productivecows:liquid_cooler"
-    },
-    "P": {
-      "item": "minecraft:packed_ice"
-    }
+    "G": "#c:ingots/gold",
+    "L": "productivecows:liquid_cooler",
+    "P": "minecraft:packed_ice"
   },
   "pattern": [
     "PGP",

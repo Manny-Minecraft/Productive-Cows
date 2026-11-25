@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "H": {
-      "item": "minecraft:hay_block"
-    },
-    "I": {
-      "item": "minecraft:iron_bars"
-    }
+    "H": "minecraft:hay_block",
+    "I": "minecraft:iron_bars"
   },
   "pattern": [
     "III",

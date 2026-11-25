@@ -1,7 +1,7 @@
 {
-  "parent": "minecraft:item/template_spawn_egg",
+  "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/spawn_egg",
-    "layer1": "minecraft:item/spawn_egg_overlay"
+    "layer0": "productivecows:item/material_cow_spawn_egg",
+    "layer1": "productivecows:item/material_cow_spawn_egg_overlay"
   }
 }

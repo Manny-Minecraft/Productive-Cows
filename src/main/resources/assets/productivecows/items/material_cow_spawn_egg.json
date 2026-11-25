@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "productivecows:item/material_cow_spawn_egg",
+    "tints": [
+      {
+        "type": "productivecows:cow_color",
+        "default": 12698049
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -1
+      }
+    ]
+  }
+}

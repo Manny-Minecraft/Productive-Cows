@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "productivecows:item/captured_cow",
+    "model": {
+      "type": "productivecows:captured_cow"
+    }
+  }
+}

@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "productivecows:base_upgrade"
-    },
-    {
-      "item": "minecraft:sugar"
-    }
+    "productivecows:base_upgrade",
+    "minecraft:sugar"
   ],
   "result": {
     "count": 1,
