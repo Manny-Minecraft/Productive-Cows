@@ -16,7 +16,7 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 /** Jade lines for the Cooler tower, shown on its Controller and on its Ports. */
-public class CoolerTowerProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public class CoolerTowerProvider implements IBlockComponentProvider {
 
     public static final CoolerTowerProvider INSTANCE = new CoolerTowerProvider();
     public static final Identifier UID = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "cooler_tower");
@@ -42,7 +42,6 @@ public class CoolerTowerProvider implements IBlockComponentProvider, IServerData
         }
     }
 
-    @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         CoolerControllerBlockEntity controller = null;
         if (accessor.getBlockEntity() instanceof CoolerControllerBlockEntity c) {

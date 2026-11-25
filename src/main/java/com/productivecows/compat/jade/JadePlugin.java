@@ -13,14 +13,21 @@ import snownee.jade.api.WailaPlugin;
 
 @WailaPlugin(ProductiveCows.MODID)
 public class JadePlugin implements IWailaPlugin {
+    // One instance per id: Jade warns when the same id comes with different provider objects
+    private static final ServerData<snownee.jade.api.BlockAccessor> COOLER_DATA =
+            new ServerData<>(CoolerComponentProvider.INSTANCE.getUid(), CoolerComponentProvider.INSTANCE::appendServerData);
+    private static final ServerData<snownee.jade.api.EntityAccessor> COW_DATA =
+            new ServerData<>(CowComponentProvider.INSTANCE.getUid(), CowComponentProvider.INSTANCE::appendServerData);
+    private static final ServerData<snownee.jade.api.BlockAccessor> TOWER_DATA =
+            new ServerData<>(CoolerTowerProvider.INSTANCE.getUid(), CoolerTowerProvider.INSTANCE::appendServerData);
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(CoolerComponentProvider.INSTANCE, LiquidCoolerBlockEntity.class);
-        registration.registerBlockDataProvider(CoolerComponentProvider.INSTANCE, AdvancedCoolerBlockEntity.class);
-        registration.registerEntityDataProvider(CowComponentProvider.INSTANCE, MaterialCowEntity.class);
-        registration.registerBlockDataProvider(CoolerTowerProvider.INSTANCE, com.productivecows.block.entity.CoolerControllerBlockEntity.class);
-        registration.registerBlockDataProvider(CoolerTowerProvider.INSTANCE, com.productivecows.block.entity.CoolerPortBlockEntity.class);
+        registration.registerBlockDataProvider(COOLER_DATA, LiquidCoolerBlockEntity.class);
+        registration.registerBlockDataProvider(COOLER_DATA, AdvancedCoolerBlockEntity.class);
+        registration.registerEntityDataProvider(COW_DATA, MaterialCowEntity.class);
+        registration.registerBlockDataProvider(TOWER_DATA, com.productivecows.block.entity.CoolerControllerBlockEntity.class);
+        registration.registerBlockDataProvider(TOWER_DATA, com.productivecows.block.entity.CoolerPortBlockEntity.class);
     }
 
     @Override

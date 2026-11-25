@@ -12,7 +12,7 @@ import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public class CoolerComponentProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public class CoolerComponentProvider implements IBlockComponentProvider {
 
     public static final CoolerComponentProvider INSTANCE = new CoolerComponentProvider();
     public static final Identifier UID = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "cooler_info");
@@ -31,7 +31,6 @@ public class CoolerComponentProvider implements IBlockComponentProvider, IServer
         }
     }
 
-    @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (accessor.getBlockEntity() instanceof LiquidCoolerBlockEntity cooler) {
             data.putInt("FluidAmount", cooler.getFluidTank().getFluidAmount());

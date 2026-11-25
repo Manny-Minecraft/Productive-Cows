@@ -11,7 +11,7 @@ import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public enum CowComponentProvider implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+public enum CowComponentProvider implements IEntityComponentProvider {
     INSTANCE;
 
     @Override
@@ -40,7 +40,6 @@ public enum CowComponentProvider implements IEntityComponentProvider, IServerDat
         }
     }
 
-    @Override
     public void appendServerData(CompoundTag data, EntityAccessor accessor) {
         if (accessor.getEntity() instanceof MaterialCowEntity cow) {
             data.putInt("MilkingCooldown", cow.getMilkingCooldown());
