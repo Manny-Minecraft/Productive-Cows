@@ -99,7 +99,7 @@ int fillHeight = Math.min(52, (amount * 52) / 8000);
                 } else {
                     text.add(Component.translatable("gui.productivecows.empty_tank").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
-                guiGraphics.renderComponentTooltip(this.font, text, mouseX, mouseY);
+                guiGraphics.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
             }
         }
     }

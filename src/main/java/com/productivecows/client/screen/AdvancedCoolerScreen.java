@@ -111,7 +111,7 @@ int fillHeight = Math.min(52, (fluidAmount * 52) / fluidMax);
             } else {
                 text.add(Component.translatable("gui.productivecows.empty_tank").withStyle(net.minecraft.ChatFormatting.GRAY));
             }
-            guiGraphics.renderComponentTooltip(this.font, text, mouseX, mouseY);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
             return;
         }
 
@@ -135,7 +135,7 @@ int fillHeight = Math.min(52, (fluidAmount * 52) / fluidMax);
             } else {
                 text.add(Component.translatable("gui.productivecows.idle").withStyle(net.minecraft.ChatFormatting.GREEN));
             }
-            guiGraphics.renderComponentTooltip(this.font, text, mouseX, mouseY);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
         }
     }
 }

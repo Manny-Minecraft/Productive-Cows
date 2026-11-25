@@ -156,7 +156,7 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
             }
         }
         if (!lines.isEmpty()) {
-            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
     }
 

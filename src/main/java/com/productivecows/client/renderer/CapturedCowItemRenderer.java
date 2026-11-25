@@ -1,125 +1,122 @@
 package com.productivecows.client.renderer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.mojang.serialization.MapCodec;
 import com.productivecows.ProductiveCows;
 import com.productivecows.data.CowDefinition;
-import com.productivecows.entity.MaterialCowEntity;
+import com.productivecows.item.CapturedCowItem;
+import com.productivecows.item.CowEntityData;
 import com.productivecows.network.ClientCowData;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.client.model.animal.cow.CowModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import com.mojang.math.Axis;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3fc;
 
-public class CapturedCowItemRenderer extends BlockEntityWithoutLevelRenderer {
-    
-    private static CapturedCowItemRenderer instance;
-    private MaterialCowEntity cachedCow;
-    private net.minecraft.world.entity.animal.cow.Cow cachedVanillaCow;
+import java.util.function.Consumer;
 
-    public CapturedCowItemRenderer() {
-        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-    }
+/**
+ * Draws the cow inside a Captured Cow item as a small 3D cow: a material cow with its definition's colour, or a
+ * plain cow. Empty or unknown items draw nothing. Registered as the special model "productivecows:captured_cow".
+ */
+public class CapturedCowItemRenderer implements SpecialModelRenderer<CapturedCowItemRenderer.Cow> {
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "captured_cow");
 
-    public static CapturedCowItemRenderer getInstance() {
-        if (instance == null) {
-            instance = new CapturedCowItemRenderer();
-        }
-        return instance;
+    private static final Identifier MATERIAL_TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/entity/material_cow.png");
+    private static final Identifier VANILLA_TEXTURE = Identifier.withDefaultNamespace("textures/entity/cow/temperate_cow.png");
+    private static final float SCALE = 0.55F;
+
+    /** What to draw: texture, ARGB tint and whether it is a calf. */
+    public record Cow(Identifier texture, int tint, boolean baby) {}
+
+    private final CowModel adult;
+    private final CowModel baby;
+    private final LivingEntityRenderState pose = new LivingEntityRenderState();
+
+    public CapturedCowItemRenderer(CowModel adult, CowModel baby) {
+        this.adult = adult;
+        this.baby = baby;
     }
 
     @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (Minecraft.getInstance().level == null) return;
-        
-        if (com.productivecows.item.CowEntityData.has(stack)) {
-            CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
-            if (com.productivecows.item.CowEntityData.type(stack) == net.minecraft.world.entity.EntityType.COW) {
-                if (this.cachedVanillaCow == null || this.cachedVanillaCow.level() != Minecraft.getInstance().level) {
-                    this.cachedVanillaCow = new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityType.COW, Minecraft.getInstance().level);
-                }
-                this.cachedVanillaCow.setCustomNameVisible(false);
-                this.cachedVanillaCow.setCustomName(null);
-                
-                poseStack.pushPose();
-                poseStack.translate(0.5D, 0.0D, 0.5D);
-                
-                float scale = 0.55F;
-                if (displayContext == ItemDisplayContext.GUI) {
-                    poseStack.translate(0.0D, 0.05D, 0.0D);
-                    poseStack.mulPose(Axis.XP.rotationDegrees(15F));
-                    poseStack.mulPose(Axis.YP.rotationDegrees(315F));
-                } else if (displayContext == ItemDisplayContext.GROUND) {
-                    poseStack.translate(0.0D, 0.2D, 0.0D);
-                } else if (displayContext == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || displayContext == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-                    poseStack.mulPose(Axis.YP.rotationDegrees(180F)); 
-                }
-                poseStack.scale(scale, scale, scale);
+    @Nullable
+    public Cow extractArgument(ItemStack stack) {
+        if (!CowEntityData.has(stack)) {
+            return null;
+        }
+        CompoundTag tag = CowEntityData.read(stack);
+        boolean calf = CapturedCowItem.isCalf(stack);
+        if (CowEntityData.type(stack) == EntityType.COW) {
+            return new Cow(VANILLA_TEXTURE, 0xFFFFFFFF, calf);
+        }
+        Identifier defId = Identifier.tryParse(tag.getStringOr("CowDefinitionId", ""));
+        CowDefinition def = defId == null ? null : ClientCowData.getDefinition(defId);
+        return def == null ? null : new Cow(MATERIAL_TEXTURE, 0xFF000000 | def.hexColor(), calf);
+    }
 
-                Minecraft.getInstance().getEntityRenderDispatcher().render(
-                    this.cachedVanillaCow,
-                    0.0D, 0.0D, 0.0D,
-                    0.0F,
-                    Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true),
-                    poseStack,
-                    buffer,
-                    packedLight
-                );
-                
-                poseStack.popPose();
-                return;
-            }
-            if (tag.contains("CowDefinitionId")) {
-                String idStr = tag.getStringOr("CowDefinitionId", "");
-                Identifier defId = Identifier.tryParse(idStr);
-                if (defId != null) {
-                    CowDefinition def = ClientCowData.getDefinition(defId);
-                    if (def != null) {
-                        if (this.cachedCow == null || this.cachedCow.level() != Minecraft.getInstance().level) {
-                            this.cachedCow = new MaterialCowEntity(ProductiveCows.MATERIAL_COW.get(), Minecraft.getInstance().level);
-                        }
-                        
-                        this.cachedCow.setCowDefinitionId(defId);
-                        this.cachedCow.setCustomNameVisible(false);
-                        this.cachedCow.setCustomName(null);
-                        
-                        poseStack.pushPose();
-                        
-                        poseStack.translate(0.5D, 0.0D, 0.5D);
-                        
-                        float scale = 0.55F;
-                        if (displayContext == ItemDisplayContext.GUI) {
-                            poseStack.translate(0.0D, 0.05D, 0.0D);
-                            poseStack.mulPose(Axis.XP.rotationDegrees(15F));
-                            poseStack.mulPose(Axis.YP.rotationDegrees(315F));
-                        } else if (displayContext == ItemDisplayContext.GROUND) {
-                            poseStack.translate(0.0D, 0.2D, 0.0D);
-                        } else if (displayContext == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || displayContext == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-                            poseStack.mulPose(Axis.YP.rotationDegrees(180F)); 
-                        }
+    @Override
+    public void submit(@Nullable Cow cow, ItemDisplayContext context, PoseStack poseStack, SubmitNodeCollector collector,
+                       int packedLight, int packedOverlay, boolean hasFoil, int outlineColor) {
+        if (cow == null) {
+            return;
+        }
+        CowModel model = cow.baby() ? baby : adult;
+        poseStack.pushPose();
+        position(poseStack, context);
+        model.setupAnim(pose);
+        collector.submitModel(model, pose, poseStack, RenderTypes.entityCutoutNoCull(cow.texture()), packedLight, packedOverlay,
+                cow.tint(), null, outlineColor, null);
+        poseStack.popPose();
+    }
 
-                        poseStack.scale(scale, scale, scale);
+    @Override
+    public void getExtents(Consumer<Vector3fc> output) {
+        PoseStack poseStack = new PoseStack();
+        position(poseStack, ItemDisplayContext.GUI);
+        adult.setupAnim(pose);
+        adult.root().getExtentsForGui(poseStack, output);
+    }
 
-                        Minecraft.getInstance().getEntityRenderDispatcher().render(
-                            this.cachedCow,
-                            0.0D, 0.0D, 0.0D,
-                            0.0F,
-                            Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true),
-                            poseStack,
-                            buffer,
-                            packedLight
-                        );
-                        
-                        poseStack.popPose();
-                        return;
-                    }
-                }
-            }
+    /** Same placement the cow had as a 1.21.1 item, then the flip every entity model needs. */
+    private static void position(PoseStack poseStack, ItemDisplayContext context) {
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        if (context == ItemDisplayContext.GUI) {
+            poseStack.translate(0.0F, 0.05F, 0.0F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(15F));
+            poseStack.mulPose(Axis.YP.rotationDegrees(315F));
+        } else if (context == ItemDisplayContext.GROUND) {
+            poseStack.translate(0.0F, 0.2F, 0.0F);
+        } else if (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(180F));
+        }
+        poseStack.scale(SCALE, SCALE, SCALE);
+        // As LivingEntityRenderer does: face the viewer, models are built upside down
+        poseStack.mulPose(Axis.YP.rotationDegrees(180F));
+        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        poseStack.translate(0.0F, -1.501F, 0.0F);
+    }
+
+    public record Unbaked() implements SpecialModelRenderer.Unbaked {
+        public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+
+        @Override
+        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context) {
+            return new CapturedCowItemRenderer(new CowModel(context.entityModelSet().bakeLayer(ModelLayers.COW)),
+                    new CowModel(context.entityModelSet().bakeLayer(ModelLayers.COW_BABY)));
+        }
+
+        @Override
+        public MapCodec<Unbaked> type() {
+            return MAP_CODEC;
         }
     }
 }

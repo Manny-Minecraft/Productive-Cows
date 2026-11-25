@@ -3,11 +3,8 @@ package com.productivecows.client;
 import com.productivecows.ProductiveCows;
 import com.productivecows.client.screen.CowCageScreen;
 import com.productivecows.client.screen.LiquidCoolerScreen;
-import com.productivecows.data.CowDefinition;
 import com.productivecows.fluid.ModFluids;
 import com.productivecows.network.ClientCowData;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -24,14 +21,28 @@ public class ClientModBusEvents {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("deprecation") // ItemBlockRenderTypes is still how NeoForge 21.1 assigns fluid render layers
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             for (ModFluids.RegisteredFluid fluid : ModFluids.ALL_FLUIDS) {
-                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.source().get(), net.minecraft.client.renderer.RenderType.translucent());
-                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.flowing().get(), net.minecraft.client.renderer.RenderType.translucent());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.source().get(), net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT);
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.flowing().get(), net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT);
             }
         });
+    }
+
+    @SubscribeEvent
+    public static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        TintedFluidClient.register(event);
+    }
+
+    @SubscribeEvent
+    public static void registerSpecialModels(net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) {
+        event.register(com.productivecows.client.renderer.CapturedCowItemRenderer.ID, com.productivecows.client.renderer.CapturedCowItemRenderer.Unbaked.MAP_CODEC);
+    }
+
+    @SubscribeEvent
+    public static void registerItemTints(RegisterColorHandlersEvent.ItemTintSources event) {
+        event.register(CowColorTint.ID, CowColorTint.MAP_CODEC);
     }
 
     @SubscribeEvent
@@ -48,57 +59,5 @@ public class ClientModBusEvents {
         event.register(com.productivecows.ProductiveCows.MILK_GENERATOR_MENU.get(), com.productivecows.client.screen.MilkGeneratorScreen::new);
         event.register(com.productivecows.ProductiveCows.ADVANCED_COOLER_MENU.get(), com.productivecows.client.screen.AdvancedCoolerScreen::new);
         event.register(com.productivecows.ProductiveCows.COOLER_CONTROLLER_MENU.get(), com.productivecows.client.screen.CoolerControllerScreen::new);
-    }
-
-    @SubscribeEvent
-    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
-        for (com.productivecows.fluid.ModFluids.RegisteredFluid fluid : com.productivecows.fluid.ModFluids.ALL_FLUIDS) {
-            event.register(new net.neoforged.neoforge.client.model.DynamicFluidContainerModel.Colors(), fluid.bucket().get());
-        }
-        
-        event.register((stack, tintIndex) -> {
-            if (com.productivecows.item.CowEntityData.has(stack)) {
-                CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
-                if (tag.contains("CowDefinitionId")) {
-                    String idStr = tag.getStringOr("CowDefinitionId", "");
-                    Identifier defId = Identifier.tryParse(idStr);
-                    if (defId != null) {
-                        CowDefinition def = ClientCowData.getDefinition(defId);
-                        if (def != null) {
-                            int color = def.hexColor();
-                            if (tintIndex == 0) {
-                                // Primary color (the egg base) -> return the material's color (fully opaque)!
-                                return color | 0xFF000000;
-                            } else if (tintIndex == 1) {
-                                // Secondary color (the egg spots) -> let's make it a nice clean opaque white
-                                return 0xFFFFFFFF;
-                            }
-                        }
-                    }
-                }
-            }
-            // Fallback to default registered spawn egg colors (fully opaque)
-            return tintIndex == 0 ? 0xFFC1C1C1 : 0xFF3F3F3F;
-        }, ProductiveCows.MATERIAL_COW_SPAWN_EGG.get());
-
-        event.register((stack, tintIndex) -> {
-            if (com.productivecows.item.CowEntityData.has(stack)) {
-                CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
-                if (tag.contains("CowDefinitionId")) {
-                    String idStr = tag.getStringOr("CowDefinitionId", "");
-                    Identifier defId = Identifier.tryParse(idStr);
-                    if (defId != null) {
-                        CowDefinition def = ClientCowData.getDefinition(defId);
-                        if (def != null) {
-                            int color = def.hexColor();
-                            if (tintIndex == 0) {
-                                return color | 0xFF000000;
-                            }
-                        }
-                    }
-                }
-            }
-            return 0xFFFFFFFF;
-        }, ProductiveCows.CAPTURED_COW.get());
     }
 }

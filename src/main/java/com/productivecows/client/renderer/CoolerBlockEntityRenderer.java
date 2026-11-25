@@ -2,8 +2,6 @@ package com.productivecows.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -18,13 +16,29 @@ import org.joml.Matrix4f;
 import com.productivecows.block.entity.AdvancedCoolerBlockEntity;
 import com.productivecows.block.entity.LiquidCoolerBlockEntity;
 
-public class CoolerBlockEntityRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
+/** Draws the fluid inside the Basic and Advanced Coolers, as tall as the tank is full. */
+public class CoolerBlockEntityRenderer<T extends BlockEntity> implements BlockEntityRenderer<T, CoolerBlockEntityRenderer.State> {
 
     public CoolerBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    public static class State extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState {
+        @org.jetbrains.annotations.Nullable
+        TextureAtlasSprite sprite;
+        float r, g, b, a;
+        float minX, minY, minZ, maxX, maxY, maxZ;
+    }
+
     @Override
-    public void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(T blockEntity, State state, float partialTick, net.minecraft.world.phys.Vec3 cameraPosition,
+                                   @org.jetbrains.annotations.Nullable net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTick, cameraPosition, breakProgress);
+        state.sprite = null;
         MachineTank tank = null;
         if (blockEntity instanceof AdvancedCoolerBlockEntity adv) {
             tank = adv.getFluidTank();
@@ -43,50 +57,46 @@ public class CoolerBlockEntityRenderer<T extends BlockEntity> implements BlockEn
         Identifier stillTexture = fluidExt.getStillTexture(fluidStack);
         if (stillTexture == null) return;
 
-        TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
-                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(stillTexture);
-        
-        int color = fluidExt.getTintColor(fluidStack);
-        float r = ((color >> 16) & 0xFF) / 255f;
-        float g = ((color >> 8) & 0xFF) / 255f;
-        float b = (color & 0xFF) / 255f;
-        float a = ((color >> 24) & 0xFF) / 255f;
-        if (a == 0f) a = 1f;
+        state.sprite = net.minecraft.client.Minecraft.getInstance().getAtlasManager()
+                .getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS).getSprite(stillTexture);
 
-        float minX, minZ, maxX, maxZ, minY, maxH;
+        int color = fluidExt.getTintColor(fluidStack);
+        state.r = ((color >> 16) & 0xFF) / 255f;
+        state.g = ((color >> 8) & 0xFF) / 255f;
+        state.b = (color & 0xFF) / 255f;
+        state.a = ((color >> 24) & 0xFF) / 255f;
+        if (state.a == 0f) state.a = 1f;
+
+        float maxH;
         if (blockEntity instanceof AdvancedCoolerBlockEntity) {
-            minX = 4f / 16f;
-            minZ = 4f / 16f;
-            maxX = 12f / 16f;
-            maxZ = 12f / 16f;
-            minY = 1f / 16f;
+            state.minX = 4f / 16f;
+            state.minZ = 4f / 16f;
+            state.maxX = 12f / 16f;
+            state.maxZ = 12f / 16f;
+            state.minY = 1f / 16f;
             maxH = 12f / 16f;
         } else {
             // Liquid Cooler: Pos: 1 2 1, Size: 14 11 14
-            minX = 1f / 16f;
-            minZ = 1f / 16f;
-            maxX = 15f / 16f;
-            maxZ = 15f / 16f;
-            minY = 2f / 16f;
+            state.minX = 1f / 16f;
+            state.minZ = 1f / 16f;
+            state.maxX = 15f / 16f;
+            state.maxZ = 15f / 16f;
+            state.minY = 2f / 16f;
             maxH = 11f / 16f;
         }
-        
-        float fillRatio = (float) amount / capacity;
-        float maxY = minY + (maxH * fillRatio);
+        state.maxY = state.minY + maxH * amount / capacity;
+    }
 
-        VertexConsumer builder = bufferSource.getBuffer(RenderType.translucent());
-        poseStack.pushPose();
-
-        PoseStack.Pose pose = poseStack.last();
-
-        buildQuad(builder, pose, minX, minY, minZ, maxX, maxY, maxZ, sprite, r, g, b, a, packedLight, Direction.UP);
-        buildQuad(builder, pose, minX, minY, minZ, maxX, maxY, maxZ, sprite, r, g, b, a, packedLight, Direction.DOWN);
-        buildQuad(builder, pose, minX, minY, minZ, maxX, maxY, maxZ, sprite, r, g, b, a, packedLight, Direction.NORTH);
-        buildQuad(builder, pose, minX, minY, minZ, maxX, maxY, maxZ, sprite, r, g, b, a, packedLight, Direction.SOUTH);
-        buildQuad(builder, pose, minX, minY, minZ, maxX, maxY, maxZ, sprite, r, g, b, a, packedLight, Direction.WEST);
-        buildQuad(builder, pose, minX, minY, minZ, maxX, maxY, maxZ, sprite, r, g, b, a, packedLight, Direction.EAST);
-
-        poseStack.popPose();
+    @Override
+    public void submit(State s, PoseStack poseStack, net.minecraft.client.renderer.SubmitNodeCollector collector,
+                       net.minecraft.client.renderer.state.CameraRenderState camera) {
+        if (s.sprite == null) return;
+        int light = s.lightCoords;
+        collector.submitCustomGeometry(poseStack, net.minecraft.client.renderer.Sheets.translucentBlockItemSheet(), (pose, builder) -> {
+            for (Direction dir : Direction.values()) {
+                buildQuad(builder, pose, s.minX, s.minY, s.minZ, s.maxX, s.maxY, s.maxZ, s.sprite, s.r, s.g, s.b, s.a, light, dir);
+            }
+        });
     }
 
     private void buildQuad(VertexConsumer builder, PoseStack.Pose pose, float x1, float y1, float z1, float x2, float y2, float z2,

@@ -12,7 +12,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -46,8 +48,8 @@ public final class CoolerPreview {
         }
     }
 
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || ACTIVE.isEmpty()) {
+    public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+        if (ACTIVE.isEmpty()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -56,10 +58,10 @@ public final class CoolerPreview {
             ACTIVE.clear();
             return;
         }
-        Vec3 camera = event.getCamera().getPosition();
+        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        MultiBufferSource ghosts = type -> new AlphaVertexConsumer(buffers.getBuffer(Sheets.translucentCullBlockSheet()), GHOST_ALPHA);
+        MultiBufferSource ghosts = type -> new AlphaVertexConsumer(buffers.getBuffer(Sheets.translucentBlockItemSheet()), GHOST_ALPHA);
 
         ACTIVE.removeIf(pos -> !(level.getBlockState(pos).getBlock() instanceof CoolerControllerBlock)
                 || level.getBlockState(pos).getValue(CoolerPartBlock.FORMED));
@@ -91,14 +93,15 @@ public final class CoolerPreview {
                         mc.getBlockRenderer().renderSingleBlock(ghost, poseStack, ghosts, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                     }
                 } else {
-                    VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-                    LevelRenderer.renderLineBox(poseStack, lines, new AABB(-0.002, -0.002, -0.002, 1.002, 1.002, 1.002), 1.0F, 0.2F, 0.2F, 1.0F);
+                    VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
+                    ShapeRenderer.renderShape(poseStack, lines, Shapes.create(new AABB(-0.002, -0.002, -0.002, 1.002, 1.002, 1.002)),
+                            0, 0, 0, 0xFFFF3333, 2.0F);
                 }
                 poseStack.popPose();
             }
         }
-        buffers.endBatch(Sheets.translucentCullBlockSheet());
-        buffers.endBatch(RenderType.lines());
+        buffers.endBatch(Sheets.translucentBlockItemSheet());
+        buffers.endBatch(RenderTypes.lines());
     }
 
     private static BlockState ghostOf(CoolerPart part) {
@@ -144,8 +147,20 @@ public final class CoolerPreview {
         }
 
         @Override
+        public VertexConsumer setColor(int argb) {
+            inner.setColor((argb & 0x00FFFFFF) | ((int) (((argb >>> 24) & 0xFF) * alpha) << 24));
+            return this;
+        }
+
+        @Override
         public VertexConsumer setNormal(float x, float y, float z) {
             inner.setNormal(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setLineWidth(float width) {
+            inner.setLineWidth(width);
             return this;
         }
     }

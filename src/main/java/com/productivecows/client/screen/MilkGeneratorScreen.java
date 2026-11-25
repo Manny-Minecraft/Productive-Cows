@@ -91,7 +91,7 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
             } else {
                 text.add(Component.translatable("gui.productivecows.empty_milk_tank").withStyle(net.minecraft.ChatFormatting.GRAY));
             }
-            guiGraphics.renderComponentTooltip(this.font, text, mouseX, mouseY);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
             return;
         }
 
@@ -110,7 +110,7 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
             if (rate > 0) {
                 text.add(Component.translatable("gui.productivecows.producing", rate).withStyle(net.minecraft.ChatFormatting.GREEN));
             }
-            guiGraphics.renderComponentTooltip(this.font, text, mouseX, mouseY);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
         }
     }
 }

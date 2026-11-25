@@ -1,63 +1,73 @@
 package com.productivecows.client.renderer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.productivecows.ProductiveCows;
 import com.productivecows.block.entity.CowCageBlockEntity;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.entity.MaterialCowEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
-public class CowCageBlockEntityRenderer implements BlockEntityRenderer<CowCageBlockEntity> {
+/** Shows the caged cow, small and slowly turning, like a mob in a spawner. */
+public class CowCageBlockEntityRenderer implements BlockEntityRenderer<CowCageBlockEntity, CowCageBlockEntityRenderer.State> {
+    private final EntityRenderDispatcher entityRenderer;
     private MaterialCowEntity cachedCow;
 
     public CowCageBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
+        this.entityRenderer = context.entityRenderer();
+    }
+
+    public static class State extends BlockEntityRenderState {
+        @Nullable
+        public EntityRenderState cow;
+        public float spin;
     }
 
     @Override
-    public void render(CowCageBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(CowCageBlockEntity blockEntity, State state, float partialTick, Vec3 cameraPosition,
+                                   @Nullable ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTick, cameraPosition, breakProgress);
+        state.cow = null;
         CowDefinition def = blockEntity.getCowDefinitionFromEgg();
-        if (def == null) {
+        if (def == null || blockEntity.getLevel() == null) {
             return;
         }
-
-        if (this.cachedCow == null || this.cachedCow.level() != blockEntity.getLevel()) {
-            this.cachedCow = new MaterialCowEntity(ProductiveCows.MATERIAL_COW.get(), blockEntity.getLevel());
+        if (cachedCow == null || cachedCow.level() != blockEntity.getLevel()) {
+            cachedCow = new MaterialCowEntity(ProductiveCows.MATERIAL_COW.get(), blockEntity.getLevel());
         }
+        cachedCow.setCowDefinitionId(def.id());
+        state.cow = entityRenderer.extractEntity(cachedCow, partialTick);
+        state.cow.lightCoords = state.lightCoords;
+        // No name tag inside the cage
+        state.cow.nameTag = null;
+        state.spin = (blockEntity.getLevel().getGameTime() + partialTick) * 1.5F;
+    }
 
-        this.cachedCow.setCowDefinitionId(def.id());
-
-        // Don't show name tag
-        this.cachedCow.setCustomName(null);
-        this.cachedCow.setCustomNameVisible(false);
-
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.cow == null) {
+            return;
+        }
         poseStack.pushPose();
-
-        // Translate to the center of the block and slightly up
+        // Centre of the block, slightly up, turning, scaled down to fit in the cage
         poseStack.translate(0.5D, 0.25D, 0.5D);
-
-        // Dynamic rotation based on time
-        float gameTime = (blockEntity.getLevel().getGameTime() + partialTick) * 1.5F;
-        poseStack.mulPose(Axis.YP.rotationDegrees(gameTime));
-
-        // Scale down the cow so it fits nicely inside the cage block
-        float scale = 0.4F;
-        poseStack.scale(scale, scale, scale);
-
-        // Render the entity
-        Minecraft.getInstance().getEntityRenderDispatcher().render(
-            this.cachedCow,
-            0.0D, 0.0D, 0.0D,
-            0.0F,
-            partialTick,
-            poseStack,
-            buffer,
-            packedLight
-        );
-
+        poseStack.mulPose(Axis.YP.rotationDegrees(state.spin));
+        poseStack.scale(0.4F, 0.4F, 0.4F);
+        entityRenderer.submit(state.cow, camera, 0.0, 0.0, 0.0, poseStack, collector);
         poseStack.popPose();
     }
 }
