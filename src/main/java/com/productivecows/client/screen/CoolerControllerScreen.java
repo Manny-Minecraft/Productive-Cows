@@ -79,7 +79,7 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        graphics.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight, 220, 166);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, imageWidth, imageHeight, 220, 166);
 
         // Fluid layers, oldest at the bottom
         int[] tops = layerTops();
@@ -99,7 +99,7 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
         int maxEnergy = menu.getMaxEnergy();
         if (energy > 0 && maxEnergy > 0) {
             int h = Math.max(1, Math.min(GAUGE_H, (int) ((long) energy * GAUGE_H / maxEnergy)));
-            graphics.blit(TEXTURE, x + ENERGY_X, y + GAUGE_Y + GAUGE_H - h, 204, 1 + (GAUGE_H - h), ENERGY_W, h, 220, 166);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x + ENERGY_X, y + GAUGE_Y + GAUGE_H - h, 204, 1 + (GAUGE_H - h), ENERGY_W, h, 220, 166);
         }
 
         // Cycle progress, with the coolers' colours

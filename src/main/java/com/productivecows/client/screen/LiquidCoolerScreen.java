@@ -36,7 +36,6 @@ public class LiquidCoolerScreen extends AbstractContainerScreen<LiquidCoolerMenu
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
         this.renderFluidTooltip(guiGraphics, mouseX, mouseY);
@@ -48,7 +47,7 @@ public class LiquidCoolerScreen extends AbstractContainerScreen<LiquidCoolerMenu
         int y = (this.height - this.imageHeight) / 2;
 
         // Draw main custom background texture
-        guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 220, 166);
+        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 220, 166);
 
         // --- GAUGE 1: COOLABLE FLUID TANK (Left: X=8, Y=17, Width=42, Height=52) ---
         int fluidGaugeX = x + 8;

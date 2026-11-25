@@ -29,7 +29,6 @@ public class BreedingCageScreen extends AbstractContainerScreen<BreedingCageMenu
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
@@ -40,7 +39,7 @@ public class BreedingCageScreen extends AbstractContainerScreen<BreedingCageMenu
         int y = (this.height - this.imageHeight) / 2;
 
         // Draw main custom background texture
-        guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 220, 166);
+        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 220, 166);
 
         // --- PROGRESS HORIZONTAL BAR (X=67, Y=42, Width=39, Height=2) ---
         int progressX = x + 67;

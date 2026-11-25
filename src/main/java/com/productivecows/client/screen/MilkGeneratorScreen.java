@@ -33,7 +33,6 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
         this.renderGaugesTooltips(guiGraphics, mouseX, mouseY);
@@ -45,7 +44,7 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
         int y = (this.height - this.imageHeight) / 2;
 
         // Draw main custom background texture
-        guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 220, 166);
+        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 220, 166);
 
         // --- GAUGE 1: MILK TANK (Left: X=43, Y=16, Width=42, Height=52) ---
         int fluidGaugeX = x + 43;
@@ -70,7 +69,7 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
             int fillHeight = Math.min(52, (energyAmount * 52) / energyMax);
             int energyTopY = energyGaugeY + 52 - fillHeight;
             // Draw energy bar overlay from the texture itself (located at 204, 1)
-            guiGraphics.blit(TEXTURE, energyGaugeX, energyTopY, 204, 1 + (52 - fillHeight), 14, fillHeight, 220, 166);
+            guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, energyGaugeX, energyTopY, 204, 1 + (52 - fillHeight), 14, fillHeight, 220, 166);
         }
     }
 
