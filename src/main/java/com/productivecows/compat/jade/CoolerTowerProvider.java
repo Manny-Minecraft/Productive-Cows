@@ -26,18 +26,18 @@ public class CoolerTowerProvider implements IBlockComponentProvider, IServerData
         CompoundTag data = accessor.getServerData();
         String key = "tooltip.productivecows.jade.cooler.";
         if (data.contains("Mode")) {
-            tooltip.add(Component.translatable(key + "port_" + data.getString("Mode")).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable(key + "port_" + data.getStringOr("Mode", "")).withStyle(ChatFormatting.GRAY));
         }
-        if (!data.getBoolean("Formed")) {
+        if (!data.getBooleanOr("Formed", false)) {
             tooltip.add(Component.translatable(key + "not_formed").withStyle(ChatFormatting.RED));
             return;
         }
-        tooltip.add(Component.translatable(key + "size", data.getInt("Height"), data.getInt("Stamps"), data.getInt("Tanks")));
-        tooltip.add(Component.translatable(key + "fluids", data.getInt("FluidTypes"),
-                data.getInt("FluidTotal"), data.getInt("FluidCapacity")).withStyle(ChatFormatting.AQUA));
-        int total = data.getInt("CycleTicks");
-        if (data.getInt("Progress") > 0 && total > 0) {
-            tooltip.add(Component.translatable("tooltip.productivecows.jade.progress", data.getInt("Progress") * 100 / total)
+        tooltip.add(Component.translatable(key + "size", data.getIntOr("Height", 0), data.getIntOr("Stamps", 0), data.getIntOr("Tanks", 0)));
+        tooltip.add(Component.translatable(key + "fluids", data.getIntOr("FluidTypes", 0),
+                data.getIntOr("FluidTotal", 0), data.getIntOr("FluidCapacity", 0)).withStyle(ChatFormatting.AQUA));
+        int total = data.getIntOr("CycleTicks", 0);
+        if (data.getIntOr("Progress", 0) > 0 && total > 0) {
+            tooltip.add(Component.translatable("tooltip.productivecows.jade.progress", data.getIntOr("Progress", 0) * 100 / total)
                     .withStyle(ChatFormatting.GREEN));
         }
     }

@@ -68,7 +68,8 @@ public class GeneratorFuelCategory implements IRecipeCategory<GeneratorFuelRecip
         List<FormattedText> lines = List.of(
                 Component.translatable("jei.productivecows.fuel_energy", GeneratorFuel.rfPerMb(recipe.tier())),
                 Component.translatable("jei.productivecows.fuel_rate", GeneratorFuel.rfPerTick(recipe.tier())));
-        builder.addText(lines, 60, 7, 64, 20)
+        builder.addText(lines, 64, 20)
+                .setPosition(60, 7)
                 .setColor(JeiStacks.TEXT_COLOR);
     }
 }

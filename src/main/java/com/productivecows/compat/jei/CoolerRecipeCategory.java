@@ -71,8 +71,9 @@ public class CoolerRecipeCategory implements IRecipeCategory<CowDefinition> {
     public void createRecipeExtras(IRecipeExtrasBuilder builder, CowDefinition recipe, IFocusGroup focuses) {
         int cookTime = Math.max(1, Config.basicCoolerCookTime);
         builder.addAnimatedRecipeArrow(cookTime).setPosition(36, 9);
-        builder.addText(Component.translatable("jei.productivecows.cooling_cost", FLUID_PER_ITEM, seconds(cookTime)), 0, 32, getWidth(), 10)
-                .alignHorizontalCenter()
+        builder.addText(Component.translatable("jei.productivecows.cooling_cost", FLUID_PER_ITEM, seconds(cookTime)), getWidth(), 10)
+                .setPosition(0, 32)
+                .setTextAlignment(mezz.jei.api.gui.placement.HorizontalAlignment.CENTER)
                 .setColor(JeiStacks.TEXT_COLOR);
     }
 

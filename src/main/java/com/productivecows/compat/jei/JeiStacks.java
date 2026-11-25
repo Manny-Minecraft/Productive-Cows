@@ -68,7 +68,7 @@ final class JeiStacks {
         } else if (def.coolingResultTag() != null) {
             Identifier tagId = Identifier.tryParse(def.coolingResultTag());
             if (tagId != null) {
-                BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, tagId)).ifPresent(tag -> {
+                BuiltInRegistries.ITEM.get(TagKey.create(Registries.ITEM, tagId)).ifPresent(tag -> {
                     for (Holder<Item> holder : tag) {
                         stacks.add(new ItemStack(holder.value()));
                     }

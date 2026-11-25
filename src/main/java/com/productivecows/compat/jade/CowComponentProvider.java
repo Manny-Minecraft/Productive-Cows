@@ -17,10 +17,10 @@ public enum CowComponentProvider implements IEntityComponentProvider, IServerDat
     @Override
     public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
         if (accessor.getServerData().contains("Stats")) {
-            com.productivecows.genetics.CowStatsNbt.describe(com.productivecows.genetics.CowStatsNbt.read(accessor.getServerData().getCompound("Stats"))).forEach(tooltip::add);
+            com.productivecows.genetics.CowStatsNbt.describe(com.productivecows.genetics.CowStatsNbt.read(accessor.getServerData().getCompoundOrEmpty("Stats"))).forEach(tooltip::add);
         }
         if (accessor.getServerData().contains("MilkingCooldown")) {
-            int milking = accessor.getServerData().getInt("MilkingCooldown");
+            int milking = accessor.getServerData().getIntOr("MilkingCooldown", 0);
             if (milking > 0) {
                 int secs = milking / 20;
                 tooltip.add(Component.translatable("tooltip.productivecows.jade.milking_cooldown", secs / 60, String.format("%02d", secs % 60)));
@@ -30,7 +30,7 @@ public enum CowComponentProvider implements IEntityComponentProvider, IServerDat
         }
         
         if (accessor.getServerData().contains("BreedingCooldown")) {
-            int breeding = accessor.getServerData().getInt("BreedingCooldown");
+            int breeding = accessor.getServerData().getIntOr("BreedingCooldown", 0);
             if (breeding > 0) {
                 int secs = breeding / 20;
                 tooltip.add(Component.translatable("tooltip.productivecows.jade.breeding_cooldown", secs / 60, String.format("%02d", secs % 60)));

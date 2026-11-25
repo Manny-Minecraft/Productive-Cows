@@ -25,15 +25,10 @@ public class MaterialCowsJEIPlugin implements IModPlugin {
 
     @Override
     public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
-        mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter<net.minecraft.world.item.ItemStack> interpreter = (stack, context) -> {
-            net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.ENTITY_DATA);
-            if (customData != null) {
-                net.minecraft.nbt.CompoundTag tag = customData.copyTag();
-                if (tag.contains("CowDefinitionId")) {
-                    return tag.getStringOr("CowDefinitionId", "");
-                }
-            }
-            return mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter.NONE;
+        // One entry per cow definition; empty items have no subtype
+        mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<net.minecraft.world.item.ItemStack> interpreter = (stack, context) -> {
+            net.minecraft.nbt.CompoundTag tag = com.productivecows.item.CowEntityData.read(stack);
+            return tag.contains("CowDefinitionId") ? tag.getStringOr("CowDefinitionId", "") : null;
         };
         registration.registerSubtypeInterpreter(ProductiveCows.CAPTURED_COW.get(), interpreter);
         registration.registerSubtypeInterpreter(ProductiveCows.MATERIAL_COW_SPAWN_EGG.get(), interpreter);

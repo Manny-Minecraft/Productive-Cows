@@ -77,8 +77,9 @@ public class BreedingRecipeCategory implements IRecipeCategory<CowDefinition> {
         builder.addRecipePlusSign().setPosition(24, 10);
         builder.addRecipeArrow().setPosition(66, 9);
         int chance = (int) Math.round(recipe.breedChance() * 100);
-        builder.addText(Component.translatable("jei.productivecows.chance", chance), 60, 31, 36, 10)
-                .alignHorizontalCenter()
+        builder.addText(Component.translatable("jei.productivecows.chance", chance), 36, 10)
+                .setPosition(60, 31)
+                .setTextAlignment(mezz.jei.api.gui.placement.HorizontalAlignment.CENTER)
                 .setColor(chance < 100 ? 0xFFB02E26 : JeiStacks.TEXT_COLOR);
     }
 }

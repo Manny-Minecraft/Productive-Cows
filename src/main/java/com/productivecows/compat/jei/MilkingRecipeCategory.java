@@ -67,8 +67,9 @@ public class MilkingRecipeCategory implements IRecipeCategory<MilkingRecipe> {
     public void createRecipeExtras(IRecipeExtrasBuilder builder, MilkingRecipe recipe, IFocusGroup focuses) {
         builder.addAnimatedRecipeArrow(MilkingRecipe.CYCLE_TICKS).setPosition(36, 9);
         builder.addText(Component.translatable("jei.productivecows.milking_cycle", recipe.amount(),
-                        CoolerRecipeCategory.seconds(MilkingRecipe.CYCLE_TICKS)), 0, 32, getWidth(), 10)
-                .alignHorizontalCenter()
+                        CoolerRecipeCategory.seconds(MilkingRecipe.CYCLE_TICKS)), getWidth(), 10)
+                .setPosition(0, 32)
+                .setTextAlignment(mezz.jei.api.gui.placement.HorizontalAlignment.CENTER)
                 .setColor(JeiStacks.TEXT_COLOR);
     }
 }

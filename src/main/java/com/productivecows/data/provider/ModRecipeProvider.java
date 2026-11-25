@@ -15,14 +15,31 @@ import java.util.concurrent.CompletableFuture;
 
 public class ModRecipeProvider extends RecipeProvider {
 
-    public ModRecipeProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(packOutput, lookupProvider);
+    protected ModRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+        super(registries, output);
+    }
+
+    /** Hooks the recipes into the data generator. */
+    public static class Runner extends RecipeProvider.Runner {
+        public Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+            super(packOutput, lookupProvider);
+        }
+
+        @Override
+        protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
+            return new ModRecipeProvider(registries, output);
+        }
+
+        @Override
+        public String getName() {
+            return "Productive Cows recipes";
+        }
     }
 
     @Override
-    protected void buildRecipes(RecipeOutput output) {
+    protected void buildRecipes() {
         // Breeding Cage: iron bars around a hay block
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.BREEDING_CAGE_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.BREEDING_CAGE_ITEM.get())
                 .pattern("III")
                 .pattern("IHI")
                 .pattern("III")
@@ -32,7 +49,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Cow Cage: iron bars around a bucket
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.COW_CAGE_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.COW_CAGE_ITEM.get())
                 .pattern("III")
                 .pattern("IBI")
                 .pattern("III")
@@ -42,7 +59,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Liquid Cooler: iron casing with glass and redstone
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.LIQUID_COOLER_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.LIQUID_COOLER_ITEM.get())
                 .pattern("IGI")
                 .pattern("IRI")
                 .pattern("III")
@@ -53,7 +70,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Advanced Cooler: liquid cooler surrounded by gold and diamonds
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.ADVANCED_COOLER_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.ADVANCED_COOLER_ITEM.get())
                 .pattern("DGD")
                 .pattern("GCG")
                 .pattern("DGD")
@@ -64,7 +81,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Milk Generator: iron casing with a bucket, a furnace and redstone
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.MILK_GENERATOR_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.MILK_GENERATOR_ITEM.get())
                 .pattern("IBI")
                 .pattern("RFR")
                 .pattern("III")
@@ -76,7 +93,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Cooler multiblock. Casing (x4): polished deepslate and copper around iron
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.COOLER_BLOCK_ITEM.get(), 4)
+        shaped(RecipeCategory.MISC, ProductiveCows.COOLER_BLOCK_ITEM.get(), 4)
                 .pattern("DCD")
                 .pattern("CIC")
                 .pattern("DCD")
@@ -87,7 +104,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Cooler Tank: casing and glass around a bucket
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.COOLER_TANK_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.COOLER_TANK_ITEM.get())
                 .pattern("CGC")
                 .pattern("GBG")
                 .pattern("CGC")
@@ -98,7 +115,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Cooler Port: casing with hoppers and redstone
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.COOLER_PORT_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.COOLER_PORT_ITEM.get())
                 .pattern("CHC")
                 .pattern("RCR")
                 .pattern("CHC")
@@ -109,7 +126,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Cooler Stamp: a Basic Cooler packed in ice and gold, so each stamp costs a mid-game machine
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.COOLER_STAMP_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.COOLER_STAMP_ITEM.get())
                 .pattern("PGP")
                 .pattern("GLG")
                 .pattern("PGP")
@@ -120,7 +137,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Cooler Controller: an Advanced Cooler wired into the casing
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.COOLER_CONTROLLER_ITEM.get())
+        shaped(RecipeCategory.MISC, ProductiveCows.COOLER_CONTROLLER_ITEM.get())
                 .pattern("CRC")
                 .pattern("DAD")
                 .pattern("CRC")
@@ -132,7 +149,7 @@ public class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         // Base Upgrade (x3): iron and redstone
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ProductiveCows.BASE_UPGRADE.get(), 3)
+        shaped(RecipeCategory.MISC, ProductiveCows.BASE_UPGRADE.get(), 3)
                 .pattern(" I ")
                 .pattern("IRI")
                 .pattern(" I ")
@@ -141,26 +158,26 @@ public class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_redstone", has(Tags.Items.DUSTS_REDSTONE))
                 .save(output);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ProductiveCows.SPEED_UPGRADE.get())
+        shapeless(RecipeCategory.MISC, ProductiveCows.SPEED_UPGRADE.get())
                 .requires(ProductiveCows.BASE_UPGRADE.get())
                 .requires(Items.SUGAR)
                 .unlockedBy("has_base_upgrade", has(ProductiveCows.BASE_UPGRADE.get()))
                 .save(output);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ProductiveCows.EFFICIENCY_UPGRADE.get())
+        shapeless(RecipeCategory.MISC, ProductiveCows.EFFICIENCY_UPGRADE.get())
                 .requires(ProductiveCows.BASE_UPGRADE.get())
                 .requires(Tags.Items.DUSTS_GLOWSTONE)
                 .unlockedBy("has_base_upgrade", has(ProductiveCows.BASE_UPGRADE.get()))
                 .save(output);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ProductiveCows.ENERGY_UPGRADE.get())
+        shapeless(RecipeCategory.MISC, ProductiveCows.ENERGY_UPGRADE.get())
                 .requires(ProductiveCows.BASE_UPGRADE.get())
                 .requires(Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_base_upgrade", has(ProductiveCows.BASE_UPGRADE.get()))
                 .save(output);
 
         // Cow Stick: sticks and leather
-        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ProductiveCows.COW_STICK.get())
+        shaped(RecipeCategory.TOOLS, ProductiveCows.COW_STICK.get())
                 .pattern("  L")
                 .pattern(" S ")
                 .pattern("S  ")

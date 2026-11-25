@@ -55,7 +55,7 @@ public class CowConversionCategory implements IRecipeCategory<CowConversionRecip
         builder.addSlot(RecipeIngredientRole.INPUT, 4, 15)
                 .addItemStack(new ItemStack(Items.COW_SPAWN_EGG))
                 .setStandardSlotBackground();
-        builder.addSlot(RecipeIngredientRole.CATALYST, 40, 15)
+        builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 40, 15)
                 .addItemStacks(recipe.catalysts())
                 .setStandardSlotBackground();
         builder.addSlot(RecipeIngredientRole.OUTPUT, 100, 15)
@@ -68,8 +68,9 @@ public class CowConversionCategory implements IRecipeCategory<CowConversionRecip
     public void createRecipeExtras(IRecipeExtrasBuilder builder, CowConversionRecipe recipe, IFocusGroup focuses) {
         builder.addRecipePlusSign().setPosition(24, 16);
         builder.addRecipeArrow().setPosition(66, 15);
-        builder.addText(Component.translatable("jei.productivecows.right_click"), 22, 2, 40, 10)
-                .alignHorizontalCenter()
+        builder.addText(Component.translatable("jei.productivecows.right_click"), 40, 10)
+                .setPosition(22, 2)
+                .setTextAlignment(mezz.jei.api.gui.placement.HorizontalAlignment.CENTER)
                 .setColor(JeiStacks.TEXT_COLOR);
     }
 }

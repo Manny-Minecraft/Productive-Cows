@@ -22,8 +22,8 @@ public class CoolerComponentProvider implements IBlockComponentProvider, IServer
         CompoundTag data = accessor.getServerData();
 
         if (data.contains("CookTime") && data.contains("CookTimeTotal")) {
-            int cookTime = data.getInt("CookTime");
-            int cookTimeTotal = data.getInt("CookTimeTotal");
+            int cookTime = data.getIntOr("CookTime", 0);
+            int cookTimeTotal = data.getIntOr("CookTimeTotal", 0);
             if (cookTime > 0 && cookTimeTotal > 0) {
                 int percent = (cookTime * 100) / cookTimeTotal;
                 tooltip.add(Component.translatable("tooltip.productivecows.jade.progress", percent).withStyle(net.minecraft.ChatFormatting.GREEN));
