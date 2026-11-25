@@ -107,6 +107,8 @@ public class CapturedCowItem extends Item {
                         cow.setCustomName(stack.get(DataComponents.CUSTOM_NAME));
                     }
                     cow.setAge(tag.getIntOr(AGE, 0));
+                    // Yield, Metabolism and Fertility travel with the cow
+                    cow.setStats(com.productivecows.genetics.CowStatsNbt.read(tag));
 
                     cow.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                     level.addFreshEntity(cow);
