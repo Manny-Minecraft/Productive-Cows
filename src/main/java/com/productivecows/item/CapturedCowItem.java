@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -60,7 +60,7 @@ public class CapturedCowItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 
@@ -91,7 +91,7 @@ public class CapturedCowItem extends Item {
             }
             if (tag.contains("CowDefinitionId")) {
                 String idStr = tag.getString("CowDefinitionId");
-                ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     MaterialCowEntity cow = new MaterialCowEntity(ProductiveCows.MATERIAL_COW.get(), level);
                     cow.setCowDefinitionId(defId);
@@ -140,7 +140,7 @@ public class CapturedCowItem extends Item {
             }
             if (tag.contains("CowDefinitionId")) {
                 String idStr = tag.getString("CowDefinitionId");
-                ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     // Check definition (both on client and server depending on logical side, 
                     // ClientCowData handles client side definitions perfectly!)
@@ -199,7 +199,7 @@ public class CapturedCowItem extends Item {
             }
             if (tag.contains("CowDefinitionId")) {
                 String idStr = tag.getString("CowDefinitionId");
-                ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     CowDefinition def = ProductiveCows.getDisplayDefinition(defId);
                     if (def != null) {

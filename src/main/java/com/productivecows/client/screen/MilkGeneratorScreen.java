@@ -5,7 +5,7 @@ import com.productivecows.menu.MilkGeneratorMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import com.productivecows.ProductiveCows;
 
@@ -14,7 +14,7 @@ import java.util.List;
 
 public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMenu> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/milk_generator.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/milk_generator.png");
 
     public MilkGeneratorScreen(MilkGeneratorMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);

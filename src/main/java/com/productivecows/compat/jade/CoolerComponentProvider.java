@@ -5,7 +5,7 @@ import com.productivecows.block.entity.AdvancedCoolerBlockEntity;
 import com.productivecows.block.entity.LiquidCoolerBlockEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -15,7 +15,7 @@ import snownee.jade.api.config.IPluginConfig;
 public class CoolerComponentProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
 
     public static final CoolerComponentProvider INSTANCE = new CoolerComponentProvider();
-    public static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "cooler_info");
+    public static final Identifier UID = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "cooler_info");
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -58,7 +58,7 @@ public class CoolerComponentProvider implements IBlockComponentProvider, IServer
     }
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return UID;
     }
 }

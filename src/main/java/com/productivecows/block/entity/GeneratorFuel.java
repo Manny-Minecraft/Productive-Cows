@@ -3,7 +3,7 @@ package com.productivecows.block.entity;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.fluid.ModFluids;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,11 +26,11 @@ public final class GeneratorFuel {
     private GeneratorFuel() {}
 
     /** The fuel tier of a fluid, or -1 when the generator can't burn it. */
-    public static int tier(@Nullable Fluid fluid, Map<ResourceLocation, CowDefinition> definitions) {
+    public static int tier(@Nullable Fluid fluid, Map<Identifier, CowDefinition> definitions) {
         if (fluid == null || fluid == Fluids.EMPTY) {
             return -1;
         }
-        ResourceLocation key = BuiltInRegistries.FLUID.getKey(fluid);
+        Identifier key = BuiltInRegistries.FLUID.getKey(fluid);
         if (fluid == ModFluids.LIQUID_MILK.source().get() || "milk".equals(key.getPath())) {
             return 0;
         }

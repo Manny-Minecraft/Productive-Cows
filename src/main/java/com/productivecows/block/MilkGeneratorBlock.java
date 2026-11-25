@@ -1,7 +1,7 @@
 package com.productivecows.block;
 
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.item.context.BlockPlaceContext;
 
@@ -9,13 +9,12 @@ import com.productivecows.ProductiveCows;
 import com.productivecows.block.entity.MilkGeneratorBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,7 +34,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 public class MilkGeneratorBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public MilkGeneratorBlock(Properties properties) {
         super(properties);
@@ -62,7 +61,7 @@ public class MilkGeneratorBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         boolean isVanillaMilk = stack.is(Items.MILK_BUCKET);
         boolean isCustomMilk = stack.is(com.productivecows.fluid.ModFluids.LIQUID_MILK.bucket().get());
         if (isVanillaMilk || isCustomMilk) {
@@ -74,7 +73,7 @@ public class MilkGeneratorBlock extends Block implements EntityBlock {
                 FluidStack milkStack = new FluidStack(milkFluid, 1000);
                 int accepted = tank.fill(milkStack, IFluidHandler.FluidAction.SIMULATE);
                 if (accepted >= 1000) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         tank.fill(milkStack, IFluidHandler.FluidAction.EXECUTE);
                         level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                         
@@ -90,22 +89,22 @@ public class MilkGeneratorBlock extends Block implements EntityBlock {
                             }
                         }
                     }
-                    return ItemInteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof MilkGeneratorBlockEntity generator) {
                 player.openMenu(generator, pos);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

@@ -8,7 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -22,7 +22,7 @@ import java.util.List;
  * button lists the tower's size, Stamps, ingots per cycle and energy use.
  */
 public class CoolerControllerScreen extends AbstractContainerScreen<CoolerControllerMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/cooler_controller.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/cooler_controller.png");
 
     // Inner areas of the frames drawn in the texture
     static final int ENERGY_X = 9;

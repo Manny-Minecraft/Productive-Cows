@@ -2,7 +2,7 @@ package com.productivecows.fluid;
 
 import com.productivecows.ProductiveCows;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -27,10 +27,10 @@ public class ModFluids {
     public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, ProductiveCows.MODID);
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, ProductiveCows.MODID);
 
-    public static final ResourceLocation WATER_STILL = ResourceLocation.parse("minecraft:block/water_still");
-    public static final ResourceLocation WATER_FLOWING = ResourceLocation.parse("minecraft:block/water_flow");
-    public static final ResourceLocation LAVA_STILL = ResourceLocation.parse("minecraft:block/lava_still");
-    public static final ResourceLocation LAVA_FLOWING = ResourceLocation.parse("minecraft:block/lava_flow");
+    public static final Identifier WATER_STILL = Identifier.parse("minecraft:block/water_still");
+    public static final Identifier WATER_FLOWING = Identifier.parse("minecraft:block/water_flow");
+    public static final Identifier LAVA_STILL = Identifier.parse("minecraft:block/lava_still");
+    public static final Identifier LAVA_FLOWING = Identifier.parse("minecraft:block/lava_flow");
     
 
     public static final List<RegisteredFluid> ALL_FLUIDS = new ArrayList<>();
@@ -50,8 +50,8 @@ public class ModFluids {
             this.name = name;
 
             // Every fluid looks like water tinted with its colour; molten ones still behave like lava
-            ResourceLocation still = WATER_STILL;
-            ResourceLocation flowingTex = WATER_FLOWING;
+            Identifier still = WATER_STILL;
+            Identifier flowingTex = WATER_FLOWING;
 
             int density = isMolten ? 3000 : 1000;
             int viscosity = isMolten ? 6000 : 1000;

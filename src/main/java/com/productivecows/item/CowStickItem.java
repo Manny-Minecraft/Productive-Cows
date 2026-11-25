@@ -4,7 +4,7 @@ import com.productivecows.ProductiveCows;
 import com.productivecows.entity.MaterialCowEntity;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -25,8 +25,8 @@ public class CowStickItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof MaterialCowEntity cow) {
-            if (!player.level().isClientSide) {
-                ResourceLocation defId = cow.getCowDefinitionId();
+            if (!player.level().isClientSide()) {
+                Identifier defId = cow.getCowDefinitionId();
                 if (defId != null) {
                     ItemStack cowStack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
                     
@@ -64,10 +64,10 @@ public class CowStickItem extends Item {
                     }
                 }
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide);
+            return InteractionResult.sidedSuccess(player.level().isClientSide());
         } else if (target.getType() == net.minecraft.world.entity.EntityType.COW && target instanceof net.minecraft.world.entity.animal.Cow cow) {
             // Plain cows only: a mooshroom or another mod's cow would be released back as a plain cow
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 ItemStack cowStack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
                 CompoundTag entityData = new CompoundTag();
                 entityData.putString("id", "minecraft:cow");
@@ -99,7 +99,7 @@ public class CowStickItem extends Item {
                             SoundEvents.CHICKEN_EGG, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
                 }
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide);
+            return InteractionResult.sidedSuccess(player.level().isClientSide());
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }

@@ -7,7 +7,7 @@ import com.productivecows.data.CowDefinition;
 import com.productivecows.fluid.ModFluids;
 import com.productivecows.network.ClientCowData;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -62,7 +62,7 @@ public class ClientModBusEvents {
                 CompoundTag tag = customData.copyTag();
                 if (tag.contains("CowDefinitionId")) {
                     String idStr = tag.getString("CowDefinitionId");
-                    ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                    Identifier defId = Identifier.tryParse(idStr);
                     if (defId != null) {
                         CowDefinition def = ClientCowData.getDefinition(defId);
                         if (def != null) {
@@ -88,7 +88,7 @@ public class ClientModBusEvents {
                 CompoundTag tag = customData.copyTag();
                 if (tag.contains("CowDefinitionId")) {
                     String idStr = tag.getString("CowDefinitionId");
-                    ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                    Identifier defId = Identifier.tryParse(idStr);
                     if (defId != null) {
                         CowDefinition def = ClientCowData.getDefinition(defId);
                         if (def != null) {

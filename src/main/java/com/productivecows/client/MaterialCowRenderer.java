@@ -8,18 +8,18 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class MaterialCowRenderer extends MobRenderer<MaterialCowEntity, MaterialCowModel> {
     
-    private static final ResourceLocation COW_TEXTURE = ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "textures/entity/material_cow.png");
+    private static final Identifier COW_TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/entity/material_cow.png");
 
     public MaterialCowRenderer(EntityRendererProvider.Context context) {
         super(context, new MaterialCowModel(context.bakeLayer(ModelLayers.COW)), 0.7F);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(MaterialCowEntity entity) {
+    public Identifier getTextureLocation(MaterialCowEntity entity) {
         return COW_TEXTURE;
     }
 

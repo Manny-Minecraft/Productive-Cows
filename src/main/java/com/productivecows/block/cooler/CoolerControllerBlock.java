@@ -19,13 +19,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** Brain of the Cooler multiblock. Its screen must face out of the tower; right-click reports the tower's state. */
 public class CoolerControllerBlock extends CoolerPartBlock implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public CoolerControllerBlock(Properties properties) {
         super(CoolerPart.CONTROLLER, properties);
@@ -69,26 +69,26 @@ public class CoolerControllerBlock extends CoolerPartBlock implements EntityBloc
     }
 
     @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                 Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hitResult) {
         // A bucket (or any fluid container) with fluid in it is poured into the tower instead of opening the GUI
         if (net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack).isEmpty()) {
-            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return net.minecraft.world.InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CoolerControllerBlockEntity controller
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CoolerControllerBlockEntity controller
                 && !controller.pourFrom(player, hand)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.productivecows.cooler.fluid_refused"), true);
         }
-        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (level.isClientSide && player.isShiftKeyDown()) {
+        if (level.isClientSide() && player.isShiftKeyDown()) {
             // Sneak-click also switches this player's build preview of the tower (client side only)
             com.productivecows.client.CoolerPreview.toggle(pos);
         }
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CoolerControllerBlockEntity controller) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CoolerControllerBlockEntity controller) {
             // A formed tower opens its GUI; sneaking, or an incomplete tower, reports the tower's state instead
             var result = controller.recheck();
             if (result.formed() && !player.isShiftKeyDown()) {
@@ -97,7 +97,7 @@ public class CoolerControllerBlock extends CoolerPartBlock implements EntityBloc
                 player.displayClientMessage(controller.describe(result), true);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

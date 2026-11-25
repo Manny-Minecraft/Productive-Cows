@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
@@ -71,26 +71,26 @@ public class MaterialCowEntity extends Cow {
         builder.define(COW_DEFINITION_ID, "");
     }
 
-    public void setCowDefinitionId(ResourceLocation id) {
+    public void setCowDefinitionId(Identifier id) {
         this.entityData.set(COW_DEFINITION_ID, id == null ? "" : id.toString());
     }
 
     @Nullable
-    public ResourceLocation getCowDefinitionId() {
+    public Identifier getCowDefinitionId() {
         String idStr = this.entityData.get(COW_DEFINITION_ID);
         if (idStr.isEmpty()) {
             return null;
         }
-        return ResourceLocation.tryParse(idStr);
+        return Identifier.tryParse(idStr);
     }
 
     @Nullable
     public CowDefinition getCowDefinition() {
-        ResourceLocation id = getCowDefinitionId();
+        Identifier id = getCowDefinitionId();
         if (id == null) {
             return null;
         }
-        return this.level().isClientSide ? ClientCowData.getDefinition(id) : MaterialCowDataLoader.getDefinition(id);
+        return this.level().isClientSide() ? ClientCowData.getDefinition(id) : MaterialCowDataLoader.getDefinition(id);
     }
 
     public int getMilkingCooldown() {
@@ -104,7 +104,7 @@ public class MaterialCowEntity extends Cow {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             int cooldown = this.getMilkingCooldown();
             if (cooldown > 0) {
                 this.setMilkingCooldown(cooldown - 1);
@@ -115,7 +115,7 @@ public class MaterialCowEntity extends Cow {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        ResourceLocation id = getCowDefinitionId();
+        Identifier id = getCowDefinitionId();
         tag.putString("CowDefinitionId", id == null ? "" : id.toString());
         tag.putInt("MilkingCooldown", this.getMilkingCooldown());
         com.productivecows.genetics.CowStatsNbt.write(tag, stats);
@@ -127,7 +127,7 @@ public class MaterialCowEntity extends Cow {
         if (tag.contains("CowDefinitionId")) {
             String idStr = tag.getString("CowDefinitionId");
             if (!idStr.isEmpty()) {
-                setCowDefinitionId(MaterialCowDataLoader.resolveId(ResourceLocation.tryParse(idStr)));
+                setCowDefinitionId(MaterialCowDataLoader.resolveId(Identifier.tryParse(idStr)));
             }
         }
         if (tag.contains("MilkingCooldown")) {
@@ -174,11 +174,11 @@ public class MaterialCowEntity extends Cow {
 
         // Milking logic with empty bucket; feedback goes to the action bar, not the chat
         if (itemstack.is(Items.BUCKET) && !this.isBaby()) {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 CowDefinition definition = getCowDefinition();
                 if (definition != null) {
                     if (this.getMilkingCooldown() <= 0) {
-                        ResourceLocation fluidId = definition.fluidId();
+                        Identifier fluidId = definition.fluidId();
                         Fluid fluid = BuiltInRegistries.FLUID.get(fluidId);
                         
                         if (fluid != null && fluid != Fluids.EMPTY) {
@@ -209,7 +209,7 @@ public class MaterialCowEntity extends Cow {
                     player.displayClientMessage(Component.translatable("message.productivecows.cow.no_definition"), true);
                 }
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide);
+            return InteractionResult.sidedSuccess(this.level().isClientSide());
         }
 
         return super.mobInteract(player, hand);
@@ -219,11 +219,11 @@ public class MaterialCowEntity extends Cow {
     public MaterialCowEntity getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
         MaterialCowEntity baby = ProductiveCows.MATERIAL_COW.get().create(level);
         if (baby != null && otherParent instanceof MaterialCowEntity otherMC) {
-            ResourceLocation parentA = this.getCowDefinitionId();
-            ResourceLocation parentB = otherMC.getCowDefinitionId();
+            Identifier parentA = this.getCowDefinitionId();
+            Identifier parentB = otherMC.getCowDefinitionId();
 
             if (parentA != null && parentB != null) {
-                ResourceLocation babyId = null;
+                Identifier babyId = null;
 
                 // 1. Scan for custom cross-breeding recipe defined in the dynamic JSONs (parent1 & parent2)
                 CowDefinition mutationDef = null;

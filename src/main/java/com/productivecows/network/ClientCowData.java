@@ -1,7 +1,7 @@
 package com.productivecows.network;
 
 import com.productivecows.data.CowDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -9,21 +9,21 @@ import java.util.List;
 import java.util.Map;
 
 public class ClientCowData {
-    private static Map<ResourceLocation, CowDefinition> DEFINITIONS = Collections.emptyMap();
+    private static Map<Identifier, CowDefinition> DEFINITIONS = Collections.emptyMap();
 
     public static void setDefinitions(List<CowDefinition> list) {
-        Map<ResourceLocation, CowDefinition> map = new HashMap<>();
+        Map<Identifier, CowDefinition> map = new HashMap<>();
         for (CowDefinition definition : list) {
             map.put(definition.id(), definition);
         }
         DEFINITIONS = Map.copyOf(map);
     }
 
-    public static Map<ResourceLocation, CowDefinition> getDefinitions() {
+    public static Map<Identifier, CowDefinition> getDefinitions() {
         return DEFINITIONS;
     }
 
-    public static CowDefinition getDefinition(ResourceLocation id) {
+    public static CowDefinition getDefinition(Identifier id) {
         return id == null ? null : DEFINITIONS.get(CowDefinition.resolveLegacyId(id, DEFINITIONS));
     }
 

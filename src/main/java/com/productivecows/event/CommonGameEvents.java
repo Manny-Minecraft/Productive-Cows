@@ -3,7 +3,7 @@ package com.productivecows.event;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.data.MaterialCowDataLoader;
 import com.productivecows.network.SyncCowDefinitionsPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -67,7 +67,7 @@ public class CommonGameEvents {
                     if (materialCow != null) {
                         materialCow.moveTo(vanillaCow.getX(), vanillaCow.getY(), vanillaCow.getZ(), vanillaCow.getYRot(), vanillaCow.getXRot());
                         materialCow.setAge(vanillaCow.getAge());
-                        materialCow.setCowDefinitionId(ResourceLocation.fromNamespaceAndPath(com.productivecows.ProductiveCows.MODID, targetDef));
+                        materialCow.setCowDefinitionId(Identifier.fromNamespaceAndPath(com.productivecows.ProductiveCows.MODID, targetDef));
                         
                         if (vanillaCow.hasCustomName()) {
                             materialCow.setCustomName(vanillaCow.getCustomName());
@@ -95,7 +95,7 @@ public class CommonGameEvents {
                                 net.minecraft.sounds.SoundEvents.ZOMBIE_VILLAGER_CONVERTED, net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
                     }
                 }
-                event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide()));
+                event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 event.setCanceled(true);
             }
         }

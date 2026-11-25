@@ -52,13 +52,13 @@ public class CoolerPortBlock extends CoolerPartBlock implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             Mode next = state.getValue(MODE) == Mode.INPUT ? Mode.OUTPUT : Mode.INPUT;
             level.setBlock(pos, state.setValue(MODE, next), Block.UPDATE_ALL);
             // Pipes and cables cache what a block offers: tell them the port changed
             level.invalidateCapabilities(pos);
             player.displayClientMessage(Component.translatable("message.productivecows.cooler.port_" + next.getSerializedName()), true);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

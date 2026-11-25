@@ -2,27 +2,27 @@ package com.productivecows.compat.kubejs;
 
 import com.mojang.logging.LogUtils;
 import com.productivecows.data.CowDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
 public class CowBuilder {
     private static final Logger LOGGER = LogUtils.getLogger();
     
-    private final ResourceLocation id;
+    private final Identifier id;
     private final RegisterCowsEventKJS event;
 
     private String name;
     private int tier = 1;
     private int hexColor = 0xFFFFFF;
-    private ResourceLocation fluidId;
-    private ResourceLocation parent1;
-    private ResourceLocation parent2;
+    private Identifier fluidId;
+    private Identifier parent1;
+    private Identifier parent2;
     private double breedChance = 1.0;
     private int baseYield = 100;
-    private ResourceLocation coolingResult;
+    private Identifier coolingResult;
     private String coolingResultTag;
 
-    public CowBuilder(ResourceLocation id, RegisterCowsEventKJS event) {
+    public CowBuilder(Identifier id, RegisterCowsEventKJS event) {
         this.id = id;
         this.event = event;
         String path = id.getPath();
@@ -58,7 +58,7 @@ public class CowBuilder {
     }
 
     public CowBuilder fluid(String fluid) {
-        this.fluidId = ResourceLocation.parse(fluid);
+        this.fluidId = Identifier.parse(fluid);
         return this;
     }
 
@@ -94,7 +94,7 @@ public class CowBuilder {
         } else if (result.startsWith("c:")) {
             this.coolingResultTag = result;
         } else {
-            this.coolingResult = ResourceLocation.parse(result);
+            this.coolingResult = Identifier.parse(result);
         }
         return this;
     }

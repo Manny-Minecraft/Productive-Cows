@@ -7,7 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ final class JeiStacks {
 
     private JeiStacks() {}
 
-    static ItemStack capturedCow(ResourceLocation defId) {
+    static ItemStack capturedCow(Identifier defId) {
         return withCow(new ItemStack(ProductiveCows.CAPTURED_COW.get()), "productivecows:material_cow", defId);
     }
 
@@ -38,11 +38,11 @@ final class JeiStacks {
         return stack;
     }
 
-    static ItemStack spawnEgg(ResourceLocation defId) {
+    static ItemStack spawnEgg(Identifier defId) {
         return withCow(new ItemStack(ProductiveCows.MATERIAL_COW_SPAWN_EGG.get()), "productivecows:material_cow", defId);
     }
 
-    private static ItemStack withCow(ItemStack stack, String entity, ResourceLocation defId) {
+    private static ItemStack withCow(ItemStack stack, String entity, Identifier defId) {
         if (defId == null) {
             return ItemStack.EMPTY;
         }
@@ -68,7 +68,7 @@ final class JeiStacks {
                 stacks.add(new ItemStack(item));
             }
         } else if (def.coolingResultTag() != null) {
-            ResourceLocation tagId = ResourceLocation.tryParse(def.coolingResultTag());
+            Identifier tagId = Identifier.tryParse(def.coolingResultTag());
             if (tagId != null) {
                 BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, tagId)).ifPresent(tag -> {
                     for (Holder<Item> holder : tag) {

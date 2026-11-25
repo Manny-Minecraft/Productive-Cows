@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -121,7 +121,7 @@ public class AdvancedCoolerBlockEntity extends BlockEntity implements MenuProvid
         @Override
         public boolean isFluidValid(FluidStack stack) {
             Fluid f = stack.getFluid();
-            ResourceLocation fluidKey = BuiltInRegistries.FLUID.getKey(f);
+            Identifier fluidKey = BuiltInRegistries.FLUID.getKey(f);
             for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
                 if (def.fluidId().equals(fluidKey)) {
                     return true;
@@ -144,7 +144,7 @@ public class AdvancedCoolerBlockEntity extends BlockEntity implements MenuProvid
         }
     };
     private int cookTime = 0;
-    private ResourceLocation lastActiveFluid = null;
+    private Identifier lastActiveFluid = null;
 
     protected final ContainerData dataAccess = new ContainerData() {
         @Override
@@ -247,7 +247,7 @@ case 2 -> {
             }
             lastActiveFluid = null;
         } else {
-            ResourceLocation currentFluid = BuiltInRegistries.FLUID.getKey(tankFluid.getFluid());
+            Identifier currentFluid = BuiltInRegistries.FLUID.getKey(tankFluid.getFluid());
             if (lastActiveFluid != null && !lastActiveFluid.equals(currentFluid)) {
                 cookTime = 0;
                 setChanged();
@@ -256,7 +256,7 @@ case 2 -> {
         }
 
         if (!tankFluid.isEmpty()) {
-            ResourceLocation fluidKey = BuiltInRegistries.FLUID.getKey(tankFluid.getFluid());
+            Identifier fluidKey = BuiltInRegistries.FLUID.getKey(tankFluid.getFluid());
             CowDefinition matchingDef = null;
             for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
                 if (def.fluidId().equals(fluidKey)) {
@@ -270,7 +270,7 @@ case 2 -> {
                 if (matchingDef.coolingResult() != null) {
                     resultItem = BuiltInRegistries.ITEM.get(matchingDef.coolingResult());
                 } else if (matchingDef.coolingResultTag() != null) {
-                    net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.tryParse(matchingDef.coolingResultTag()));
+                    net.minecraft.tags.TagKey<Item> tagKey = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.tryParse(matchingDef.coolingResultTag()));
                     var registry = lvl.registryAccess().registry(net.minecraft.core.registries.Registries.ITEM).orElse(null);
                     if (registry != null) {
                         java.util.Optional<net.minecraft.core.HolderSet.Named<Item>> tagItem = registry.getTag(tagKey);
@@ -412,7 +412,7 @@ case 2 -> {
                     FluidStack drainedSimulated = neighborFluidHandler.drain(amountToDrain, IFluidHandler.FluidAction.SIMULATE);
                     if (!drainedSimulated.isEmpty()) {
                         // Check if this fluid is coolable
-                        ResourceLocation fluidKey = BuiltInRegistries.FLUID.getKey(drainedSimulated.getFluid());
+                        Identifier fluidKey = BuiltInRegistries.FLUID.getKey(drainedSimulated.getFluid());
                         boolean isCoolable = false;
                         for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
                             if (def.fluidId().equals(fluidKey)) {
@@ -492,7 +492,7 @@ case 2 -> {
         this.energyStorage.setEnergy(tag.getInt("Energy"));
         this.cookTime = tag.getInt("CookTime");
         if (tag.contains("LastActiveFluid")) {
-            this.lastActiveFluid = ResourceLocation.tryParse(tag.getString("LastActiveFluid"));
+            this.lastActiveFluid = Identifier.tryParse(tag.getString("LastActiveFluid"));
         } else {
             this.lastActiveFluid = null;
         }

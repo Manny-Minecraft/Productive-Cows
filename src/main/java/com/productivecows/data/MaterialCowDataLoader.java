@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -22,15 +22,15 @@ public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener {
     // Directory we read from: data/<namespace>/cows/
     private static final String DIRECTORY = "cows";
     
-    private static Map<ResourceLocation, CowDefinition> DEFINITIONS = Collections.emptyMap();
+    private static Map<Identifier, CowDefinition> DEFINITIONS = Collections.emptyMap();
 
     public MaterialCowDataLoader() {
         super(GSON, DIRECTORY);
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> objectMap, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
-        Map<ResourceLocation, CowDefinition> newDefinitions = new HashMap<>();
+    protected void apply(Map<Identifier, JsonElement> objectMap, ResourceManager resourceManager, ProfilerFiller profilerFiller) {
+        Map<Identifier, CowDefinition> newDefinitions = new HashMap<>();
 
         var ops = makeConditionalOps();
         objectMap.forEach((location, jsonElement) -> {
@@ -71,7 +71,7 @@ public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener {
         if (definition.coolingResult() != null && !BuiltInRegistries.ITEM.containsKey(definition.coolingResult())) {
             return "unknown cooling result item " + definition.coolingResult();
         }
-        if (definition.coolingResultTag() != null && ResourceLocation.tryParse(definition.coolingResultTag()) == null) {
+        if (definition.coolingResultTag() != null && Identifier.tryParse(definition.coolingResultTag()) == null) {
             return "invalid cooling result tag '" + definition.coolingResultTag() + "' (write it without '#', e.g. c:ingots/iron)";
         }
         if (!(definition.breedChance() >= 0.0 && definition.breedChance() <= 1.0)) {
@@ -83,19 +83,19 @@ public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener {
     /**
      * Gets all loaded cow definitions.
      */
-    public static Map<ResourceLocation, CowDefinition> getDefinitions() {
+    public static Map<Identifier, CowDefinition> getDefinitions() {
         return DEFINITIONS;
     }
     
     /**
      * Gets a single cow definition by its ID.
      */
-    public static CowDefinition getDefinition(ResourceLocation id) {
+    public static CowDefinition getDefinition(Identifier id) {
         return id == null ? null : DEFINITIONS.get(resolveId(id));
     }
 
     /** The current id for a cow id read from a save, see {@link CowDefinition#resolveLegacyId}. */
-    public static ResourceLocation resolveId(ResourceLocation id) {
+    public static Identifier resolveId(Identifier id) {
         return CowDefinition.resolveLegacyId(id, DEFINITIONS);
     }
 }

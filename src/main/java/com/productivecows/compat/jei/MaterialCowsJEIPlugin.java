@@ -7,7 +7,7 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
@@ -19,8 +19,8 @@ import java.util.List;
 public class MaterialCowsJEIPlugin implements IModPlugin {
 
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "jei_plugin");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "jei_plugin");
     }
 
     @Override
@@ -63,10 +63,10 @@ public class MaterialCowsJEIPlugin implements IModPlugin {
         registration.addRecipes(BreedingRecipeCategory.BREEDING_TYPE, breedingRecipes);
 
         List<CowConversionRecipe> conversionRecipes = new ArrayList<>();
-        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.WATER_BUCKET)), ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "water")));
-        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.LAVA_BUCKET)), ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "lava")));
-        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.CLAY), new ItemStack(Items.CLAY_BALL)), ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "clay")));
-        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.STONE), new ItemStack(Items.COBBLESTONE)), ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "stone")));
+        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.WATER_BUCKET)), Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "water")));
+        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.LAVA_BUCKET)), Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "lava")));
+        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.CLAY), new ItemStack(Items.CLAY_BALL)), Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "clay")));
+        conversionRecipes.add(new CowConversionRecipe(List.of(new ItemStack(Items.STONE), new ItemStack(Items.COBBLESTONE)), Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "stone")));
         registration.addRecipes(CowConversionCategory.CONVERSION_TYPE, conversionRecipes);
 
         // Cow Cage: every cow and the fluid it gives per cycle, plus the vanilla cow's milk

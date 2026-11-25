@@ -5,21 +5,21 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Optional;
 
 public record CowDefinition(
-        ResourceLocation id,
+        Identifier id,
         String name,
         int tier,
         int hexColor,
-        ResourceLocation fluidId,
-        ResourceLocation parent1,
-        ResourceLocation parent2,
+        Identifier fluidId,
+        Identifier parent1,
+        Identifier parent2,
         double breedChance,
         int baseYield,
-        ResourceLocation coolingResult,
+        Identifier coolingResult,
         String coolingResultTag
 ) {
     // Codec used to parse fields from a JSON file.
@@ -40,12 +40,12 @@ public record CowDefinition(
                     },
                     color -> String.format("#%06X", color & 0xFFFFFF)
             ).forGetter(CowDefinition::hexColor),
-            ResourceLocation.CODEC.fieldOf("fluid").forGetter(CowDefinition::fluidId),
-            ResourceLocation.CODEC.optionalFieldOf("parent1").forGetter(def -> Optional.ofNullable(def.parent1())),
-            ResourceLocation.CODEC.optionalFieldOf("parent2").forGetter(def -> Optional.ofNullable(def.parent2())),
+            Identifier.CODEC.fieldOf("fluid").forGetter(CowDefinition::fluidId),
+            Identifier.CODEC.optionalFieldOf("parent1").forGetter(def -> Optional.ofNullable(def.parent1())),
+            Identifier.CODEC.optionalFieldOf("parent2").forGetter(def -> Optional.ofNullable(def.parent2())),
             Codec.DOUBLE.optionalFieldOf("breed_chance", 1.0).forGetter(CowDefinition::breedChance),
             Codec.INT.optionalFieldOf("base_yield", 100).forGetter(CowDefinition::baseYield),
-            ResourceLocation.CODEC.optionalFieldOf("cooling_result").forGetter(def -> Optional.ofNullable(def.coolingResult())),
+            Identifier.CODEC.optionalFieldOf("cooling_result").forGetter(def -> Optional.ofNullable(def.coolingResult())),
             Codec.STRING.optionalFieldOf("cooling_result_tag").forGetter(def -> Optional.ofNullable(def.coolingResultTag()))
     ).apply(instance, (name, tier, hexColor, fluidId, p1Opt, p2Opt, breedChance, baseYield, coolingResultOpt, coolingTagOpt) -> new CowDefinition(
             null, name, tier, hexColor, fluidId, p1Opt.orElse(null), p2Opt.orElse(null), breedChance, baseYield, coolingResultOpt.orElse(null), coolingTagOpt.orElse(null)
@@ -55,16 +55,16 @@ public record CowDefinition(
      * KubeJS cows created without a namespace used to be registered as minecraft:<path> and are now
      * kubejs:<path>. Returns the id to look up in {@code definitions}, so cows saved with the old id keep working.
      */
-    public static ResourceLocation resolveLegacyId(ResourceLocation id, java.util.Map<ResourceLocation, ?> definitions) {
+    public static Identifier resolveLegacyId(Identifier id, java.util.Map<Identifier, ?> definitions) {
         if (id == null || definitions.containsKey(id) || !"minecraft".equals(id.getNamespace())) {
             return id;
         }
-        ResourceLocation alias = ResourceLocation.fromNamespaceAndPath("kubejs", id.getPath());
+        Identifier alias = Identifier.fromNamespaceAndPath("kubejs", id.getPath());
         return definitions.containsKey(alias) ? alias : id;
     }
 
     // Convenience method to attach the ID after reading from a JSON pack
-    public CowDefinition withId(ResourceLocation id) {
+    public CowDefinition withId(Identifier id) {
         return new CowDefinition(id, this.name, this.tier, this.hexColor, this.fluidId, this.parent1, this.parent2, this.breedChance, this.baseYield, this.coolingResult, this.coolingResultTag);
     }
 
@@ -72,38 +72,38 @@ public record CowDefinition(
     public static final StreamCodec<FriendlyByteBuf, CowDefinition> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public CowDefinition decode(FriendlyByteBuf buffer) {
-            ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buffer);
+            Identifier id = Identifier.STREAM_CODEC.decode(buffer);
             String name = ByteBufCodecs.STRING_UTF8.decode(buffer);
             int tier = ByteBufCodecs.VAR_INT.decode(buffer);
             int hexColor = ByteBufCodecs.VAR_INT.decode(buffer);
-            ResourceLocation fluidId = ResourceLocation.STREAM_CODEC.decode(buffer);
-            ResourceLocation parent1 = buffer.readBoolean() ? ResourceLocation.STREAM_CODEC.decode(buffer) : null;
-            ResourceLocation parent2 = buffer.readBoolean() ? ResourceLocation.STREAM_CODEC.decode(buffer) : null;
+            Identifier fluidId = Identifier.STREAM_CODEC.decode(buffer);
+            Identifier parent1 = buffer.readBoolean() ? Identifier.STREAM_CODEC.decode(buffer) : null;
+            Identifier parent2 = buffer.readBoolean() ? Identifier.STREAM_CODEC.decode(buffer) : null;
             double breedChance = buffer.readDouble();
             int baseYield = ByteBufCodecs.VAR_INT.decode(buffer);
-            ResourceLocation coolingResult = buffer.readBoolean() ? ResourceLocation.STREAM_CODEC.decode(buffer) : null;
+            Identifier coolingResult = buffer.readBoolean() ? Identifier.STREAM_CODEC.decode(buffer) : null;
             String coolingResultTag = buffer.readBoolean() ? ByteBufCodecs.STRING_UTF8.decode(buffer) : null;
             return new CowDefinition(id, name, tier, hexColor, fluidId, parent1, parent2, breedChance, baseYield, coolingResult, coolingResultTag);
         }
 
         @Override
         public void encode(FriendlyByteBuf buffer, CowDefinition val) {
-            ResourceLocation.STREAM_CODEC.encode(buffer, val.id());
+            Identifier.STREAM_CODEC.encode(buffer, val.id());
             ByteBufCodecs.STRING_UTF8.encode(buffer, val.name());
             ByteBufCodecs.VAR_INT.encode(buffer, val.tier());
             ByteBufCodecs.VAR_INT.encode(buffer, val.hexColor());
-            ResourceLocation.STREAM_CODEC.encode(buffer, val.fluidId());
+            Identifier.STREAM_CODEC.encode(buffer, val.fluidId());
             
             if (val.parent1() != null) {
                 buffer.writeBoolean(true);
-                ResourceLocation.STREAM_CODEC.encode(buffer, val.parent1());
+                Identifier.STREAM_CODEC.encode(buffer, val.parent1());
             } else {
                 buffer.writeBoolean(false);
             }
             
             if (val.parent2() != null) {
                 buffer.writeBoolean(true);
-                ResourceLocation.STREAM_CODEC.encode(buffer, val.parent2());
+                Identifier.STREAM_CODEC.encode(buffer, val.parent2());
             } else {
                 buffer.writeBoolean(false);
             }
@@ -113,7 +113,7 @@ public record CowDefinition(
 
             if (val.coolingResult() != null) {
                 buffer.writeBoolean(true);
-                ResourceLocation.STREAM_CODEC.encode(buffer, val.coolingResult());
+                Identifier.STREAM_CODEC.encode(buffer, val.coolingResult());
             } else {
                 buffer.writeBoolean(false);
             }

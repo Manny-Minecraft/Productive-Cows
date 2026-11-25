@@ -151,7 +151,7 @@ public class ProductiveCows {
                         CompoundTag tag = customData.copyTag();
                         if (tag.contains("CowDefinitionId")) {
                             String idStr = tag.getString("CowDefinitionId");
-                            net.minecraft.resources.ResourceLocation defId = net.minecraft.resources.ResourceLocation.tryParse(idStr);
+                            net.minecraft.resources.Identifier defId = net.minecraft.resources.Identifier.tryParse(idStr);
                             if (defId != null) {
                                 CowDefinition def = getDisplayDefinition(defId);
                                 if (def != null) {
@@ -289,8 +289,8 @@ public class ProductiveCows {
      * Definitions for the side that asks: the server always reads its loaded data, the client the copy the
      * server synced. In singleplayer both sides share this JVM, so block entities must never use the client map.
      */
-    public static java.util.Map<net.minecraft.resources.ResourceLocation, CowDefinition> getDefinitions(@org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level) {
-        if (level != null && level.isClientSide) {
+    public static java.util.Map<net.minecraft.resources.Identifier, CowDefinition> getDefinitions(@org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level) {
+        if (level != null && level.isClientSide()) {
             return com.productivecows.network.ClientCowData.getDefinitions();
         }
         return com.productivecows.data.MaterialCowDataLoader.getDefinitions();
@@ -301,13 +301,13 @@ public class ProductiveCows {
      * (always current for the connected server), then the server data (dedicated server, or before the sync).
      */
     @org.jetbrains.annotations.Nullable
-    public static CowDefinition getDisplayDefinition(net.minecraft.resources.ResourceLocation id) {
+    public static CowDefinition getDisplayDefinition(net.minecraft.resources.Identifier id) {
         CowDefinition def = com.productivecows.network.ClientCowData.getDefinition(id);
         return def != null ? def : com.productivecows.data.MaterialCowDataLoader.getDefinition(id);
     }
 
     // For client-side display only (screens, JEI, creative tabs); game logic uses getDefinitions(level)
-    public static java.util.Map<net.minecraft.resources.ResourceLocation, CowDefinition> getActiveDefinitions() {
+    public static java.util.Map<net.minecraft.resources.Identifier, CowDefinition> getActiveDefinitions() {
         var clientDefs = com.productivecows.network.ClientCowData.getDefinitions();
         if (!clientDefs.isEmpty()) {
             return clientDefs;

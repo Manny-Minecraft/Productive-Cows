@@ -1,6 +1,6 @@
 package com.productivecows.fluid;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -8,14 +8,14 @@ import java.util.function.Consumer;
 
 public class TintedFluidType extends FluidType {
     
-    private static final ResourceLocation WATER_OVERLAY = ResourceLocation.withDefaultNamespace("block/water_overlay");
-    private static final ResourceLocation UNDERWATER = ResourceLocation.withDefaultNamespace("textures/misc/underwater.png");
+    private static final Identifier WATER_OVERLAY = Identifier.withDefaultNamespace("block/water_overlay");
+    private static final Identifier UNDERWATER = Identifier.withDefaultNamespace("textures/misc/underwater.png");
 
     private final int tintColor;
-    private final ResourceLocation stillTexture;
-    private final ResourceLocation flowingTexture;
+    private final Identifier stillTexture;
+    private final Identifier flowingTexture;
 
-    public TintedFluidType(Properties properties, int tintColor, ResourceLocation stillTexture, ResourceLocation flowingTexture) {
+    public TintedFluidType(Properties properties, int tintColor, Identifier stillTexture, Identifier flowingTexture) {
         super(properties);
         this.tintColor = tintColor;
         this.stillTexture = stillTexture;
@@ -26,22 +26,22 @@ public class TintedFluidType extends FluidType {
     public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
         consumer.accept(new IClientFluidTypeExtensions() {
             @Override
-            public ResourceLocation getStillTexture() {
+            public Identifier getStillTexture() {
                 return stillTexture;
             }
 
             @Override
-            public ResourceLocation getFlowingTexture() {
+            public Identifier getFlowingTexture() {
                 return flowingTexture;
             }
 
             @Override
-            public ResourceLocation getOverlayTexture() {
+            public Identifier getOverlayTexture() {
                 return WATER_OVERLAY;
             }
 
             @Override
-            public ResourceLocation getRenderOverlayTexture(net.minecraft.client.Minecraft mc) {
+            public Identifier getRenderOverlayTexture(net.minecraft.client.Minecraft mc) {
                 return UNDERWATER;
             }
 

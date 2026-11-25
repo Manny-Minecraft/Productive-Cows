@@ -41,12 +41,12 @@ public class UpgradeItem extends Item {
             IItemHandler itemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, context.getClickedFace());
             if (itemHandler != null) {
                 // The client only simulates, so its copy of the machine inventory stays untouched until the server syncs it
-                ItemStack remainder = ItemHandlerHelper.insertItem(itemHandler, stack.copy(), level.isClientSide);
+                ItemStack remainder = ItemHandlerHelper.insertItem(itemHandler, stack.copy(), level.isClientSide());
                 if (remainder.getCount() != stack.getCount()) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         player.setItemInHand(context.getHand(), remainder);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }

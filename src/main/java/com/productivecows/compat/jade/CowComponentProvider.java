@@ -4,7 +4,7 @@ import com.productivecows.ProductiveCows;
 import com.productivecows.entity.MaterialCowEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IEntityComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -52,7 +52,7 @@ public enum CowComponentProvider implements IEntityComponentProvider, IServerDat
     }
 
     @Override
-    public ResourceLocation getUid() {
-        return ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "cow_cooldowns");
+    public Identifier getUid() {
+        return Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "cow_cooldowns");
     }
 }

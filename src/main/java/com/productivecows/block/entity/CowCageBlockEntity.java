@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -144,9 +144,9 @@ public class CowCageBlockEntity extends BlockEntity implements MenuProvider {
                 CompoundTag tag = customData.copyTag();
                 if (tag.contains("CowDefinitionId")) {
                     String idStr = tag.getString("CowDefinitionId");
-                    ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                    Identifier defId = Identifier.tryParse(idStr);
                     if (defId != null) {
-                        return level.isClientSide ? com.productivecows.network.ClientCowData.getDefinition(defId) : com.productivecows.data.MaterialCowDataLoader.getDefinition(defId);
+                        return level.isClientSide() ? com.productivecows.network.ClientCowData.getDefinition(defId) : com.productivecows.data.MaterialCowDataLoader.getDefinition(defId);
                     }
                 }
             }

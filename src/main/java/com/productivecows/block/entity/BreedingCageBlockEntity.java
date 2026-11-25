@@ -10,7 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -98,7 +98,7 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
     }
 
     public void serverTick(Level level, BlockPos pos, BlockState state, BreedingCageBlockEntity blockEntity) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         long gameTime = level.getGameTime();
         clearExpiredCooldown(0, gameTime);
@@ -134,8 +134,8 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
             return false;
         }
 
-        ResourceLocation def1 = getCowDef(parent1Stack);
-        ResourceLocation def2 = getCowDef(parent2Stack);
+        Identifier def1 = getCowDef(parent1Stack);
+        Identifier def2 = getCowDef(parent2Stack);
 
         if (def1 == null || def2 == null) {
             return false;
@@ -168,8 +168,8 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
     private void craftItem(Level level) {
         ItemStack parent1Stack = itemHandler.getStackInSlot(0);
         ItemStack parent2Stack = itemHandler.getStackInSlot(1);
-        ResourceLocation def1 = getCowDef(parent1Stack);
-        ResourceLocation def2 = getCowDef(parent2Stack);
+        Identifier def1 = getCowDef(parent1Stack);
+        Identifier def2 = getCowDef(parent2Stack);
         com.productivecows.genetics.CowStats stats1 = com.productivecows.genetics.CowStatsNbt.of(parent1Stack);
         com.productivecows.genetics.CowStats stats2 = com.productivecows.genetics.CowStatsNbt.of(parent2Stack);
 
@@ -198,12 +198,12 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
         this.progress = 0;
     }
 
-    private ResourceLocation getCowDef(ItemStack stack) {
+    private Identifier getCowDef(ItemStack stack) {
         CustomData customData = stack.get(DataComponents.ENTITY_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains("CowDefinitionId")) {
-                return com.productivecows.data.MaterialCowDataLoader.resolveId(ResourceLocation.tryParse(tag.getString("CowDefinitionId")));
+                return com.productivecows.data.MaterialCowDataLoader.resolveId(Identifier.tryParse(tag.getString("CowDefinitionId")));
             }
         }
         return null;
@@ -246,11 +246,11 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
         itemHandler.setStackInSlot(slot, updated);
     }
 
-    private CowDefinition findMutation(ResourceLocation p1, ResourceLocation p2) {
-        Map<ResourceLocation, CowDefinition> defs = ProductiveCows.getDefinitions(level);
+    private CowDefinition findMutation(Identifier p1, Identifier p2) {
+        Map<Identifier, CowDefinition> defs = ProductiveCows.getDefinitions(level);
         for (CowDefinition def : defs.values()) {
-            ResourceLocation defP1 = def.parent1();
-            ResourceLocation defP2 = def.parent2();
+            Identifier defP1 = def.parent1();
+            Identifier defP2 = def.parent2();
             if (defP1 != null && defP2 != null) {
                 if ((defP1.equals(p1) && defP2.equals(p2)) || (defP1.equals(p2) && defP2.equals(p1))) {
                     return def;
@@ -260,7 +260,7 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
         return null;
     }
 
-    private ItemStack getBreedingResult(ResourceLocation p1, ResourceLocation p2, RandomSource random) {
+    private ItemStack getBreedingResult(Identifier p1, Identifier p2, RandomSource random) {
         if (p1.equals(p2)) {
             return createCowItem(p1);
         }
@@ -276,7 +276,7 @@ public class BreedingCageBlockEntity extends BlockEntity implements MenuProvider
         return createCowItem(random.nextBoolean() ? p1 : p2);
     }
 
-    private ItemStack createCowItem(ResourceLocation defId) {
+    private ItemStack createCowItem(Identifier defId) {
         ItemStack stack = new ItemStack(ProductiveCows.CAPTURED_COW.get());
         CompoundTag entityData = new CompoundTag();
         entityData.putString("id", "productivecows:material_cow");

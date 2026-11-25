@@ -20,7 +20,7 @@ import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -247,7 +247,7 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
     /** What a fluid cools into, like the other coolers: the cow's item, or the first item of its tag. */
     private ItemStack coolingResult(Fluid fluid) {
         return results.computeIfAbsent(fluid, f -> {
-            ResourceLocation key = BuiltInRegistries.FLUID.getKey(f);
+            Identifier key = BuiltInRegistries.FLUID.getKey(f);
             for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
                 if (!def.fluidId().equals(key)) {
                     continue;
@@ -255,7 +255,7 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
                 if (def.coolingResult() != null) {
                     return new ItemStack(BuiltInRegistries.ITEM.get(def.coolingResult()));
                 }
-                ResourceLocation tagId = def.coolingResultTag() == null ? null : ResourceLocation.tryParse(def.coolingResultTag());
+                Identifier tagId = def.coolingResultTag() == null ? null : Identifier.tryParse(def.coolingResultTag());
                 if (tagId != null) {
                     var tag = BuiltInRegistries.ITEM.getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tagId));
                     if (tag.isPresent() && tag.get().size() > 0) {
@@ -422,7 +422,7 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
 
     /** Fluids a cooler can turn into something: those of a cow with a cooling result. */
     private boolean isCoolable(Fluid fluid) {
-        ResourceLocation key = BuiltInRegistries.FLUID.getKey(fluid);
+        Identifier key = BuiltInRegistries.FLUID.getKey(fluid);
         for (CowDefinition def : ProductiveCows.getDefinitions(level).values()) {
             if (def.fluidId().equals(key) && (def.coolingResult() != null || def.coolingResultTag() != null)) {
                 return true;
@@ -665,7 +665,7 @@ public class CoolerControllerBlockEntity extends BlockEntity implements MenuProv
         fluids.setCapacity(tag.getInt("FluidCapacity"));
         for (Tag element : tag.getList("Fluids", Tag.TAG_COMPOUND)) {
             CompoundTag fluidTag = (CompoundTag) element;
-            ResourceLocation id = ResourceLocation.tryParse(fluidTag.getString("Fluid"));
+            Identifier id = Identifier.tryParse(fluidTag.getString("Fluid"));
             Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
             // A fluid whose mod was removed is dropped instead of crashing the load
             if (fluid != Fluids.EMPTY) {

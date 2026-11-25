@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
@@ -17,7 +17,7 @@ import java.util.List;
 
 public class CowCageScreen extends AbstractContainerScreen<CowCageMenu> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/cow_cage.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/cow_cage.png");
 
     public CowCageScreen(CowCageMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);

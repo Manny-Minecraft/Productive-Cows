@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -77,7 +77,7 @@ public class CapturedCowItemRenderer extends BlockEntityWithoutLevelRenderer {
             }
             if (tag.contains("CowDefinitionId")) {
                 String idStr = tag.getString("CowDefinitionId");
-                ResourceLocation defId = ResourceLocation.tryParse(idStr);
+                Identifier defId = Identifier.tryParse(idStr);
                 if (defId != null) {
                     CowDefinition def = ClientCowData.getDefinition(defId);
                     if (def != null) {
