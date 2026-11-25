@@ -51,9 +51,10 @@ public class MaterialCowDataLoader extends SimpleJsonResourceReloadListener {
                     });
         });
 
-        if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) {
-            com.productivecows.compat.kubejs.KubeJSCompat.fireRegisterCowsEvent(newDefinitions);
-        }
+        // PORT (step B3): KubeJS has no build for 1.21.11, so its cows come back together with the integration on 26.1.2
+        // if (net.neoforged.fml.ModList.get().isLoaded("kubejs")) {
+        //     com.productivecows.compat.kubejs.KubeJSCompat.fireRegisterCowsEvent(newDefinitions);
+        // }
 
         DEFINITIONS = Map.copyOf(newDefinitions);
         LOGGER.info("Successfully loaded {} material cow definitions.", DEFINITIONS.size());
