@@ -195,7 +195,8 @@ publishMods {
     changelog = releaseChangelog
     // DRY_RUN=true builds and checks the release without uploading anything
     dryRun = providers.environmentVariable("DRY_RUN").map { it == "true" }.orElse(false)
-    type = STABLE
+    // A version like 1.1.0-beta.1 is published as a beta, anything else as a full release
+    type = mod_version.contains("beta") ? BETA : STABLE
     modLoaders.add("neoforge")
 
     curseforge {
