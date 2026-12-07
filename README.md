@@ -3,7 +3,7 @@
 
   # ProductiveCows
   
-  [![NeoForge](https://img.shields.io/badge/NeoForge-26.1.2-orange.svg)](https://neoforged.net/)
+  [![NeoForge](https://img.shields.io/badge/NeoForge-26.1.2%20%7C%201.21.1-orange.svg)](https://neoforged.net/)
 	<a href="https://www.curseforge.com/minecraft/mc-mods/productive-cows"><img src="https://img.shields.io/curseforge/dt/1554716?logo=curseforge&label=&suffix=%20&style=flat&color=242629&labelColor=F16436&logoColor=1C1C1C" alt="CurseForge"></a>
 	<a href="https://modrinth.com/mod/productive-cows"><img src="https://img.shields.io/modrinth/dt/wgrIwGsG?logo=modrinth&label=&suffix=%20&style=flat&color=242629&labelColor=1bd96a&logoColor=1C1C1C" alt="Modrinth"></a>
 </div>
