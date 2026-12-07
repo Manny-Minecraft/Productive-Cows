@@ -5,7 +5,7 @@ import com.productivecows.ProductiveCows;
 import com.productivecows.menu.CoolerControllerMenu;
 import com.productivecows.multiblock.CoolerStructure;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -40,9 +40,7 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
     static final int INFO_SIZE = 9;
 
     public CoolerControllerScreen(CoolerControllerMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 166;
+        super(menu, inventory, title, 176, 166);
         titleLabelX = 8;
         titleLabelY = 6;
         inventoryLabelX = 8;
@@ -50,9 +48,8 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderGaugeTooltips(graphics, mouseX, mouseY);
     }
 
@@ -76,7 +73,8 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
         graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0, imageWidth, imageHeight, 220, 166);
@@ -109,7 +107,7 @@ public class CoolerControllerScreen extends AbstractContainerScreen<CoolerContro
         }
     }
 
-    private void renderGaugeTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderGaugeTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> lines = new ArrayList<>();
         if (isHovering(TANK_X, GAUGE_Y, TANK_W, GAUGE_H, mouseX, mouseY)) {
             int fromBottom = topPos + GAUGE_Y + GAUGE_H - mouseY;

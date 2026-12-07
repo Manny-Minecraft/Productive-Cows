@@ -1,5 +1,52 @@
 {
   "textures": {
     "particle": "minecraft:block/white_wool"
+  },
+  "display": {
+    "gui": {
+      "rotation": [15, 315, 0],
+      "translation": [0, -7.2, 0],
+      "scale": [1, 1, 1]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -4.8, 0],
+      "scale": [1, 1, 1]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 180, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 180, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    },
+    "head": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    },
+    "on_shelf": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -8, 0],
+      "scale": [1, 1, 1]
+    }
   }
 }

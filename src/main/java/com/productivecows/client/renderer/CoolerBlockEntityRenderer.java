@@ -6,13 +6,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.productivecows.transfer.MachineTank;
-import org.joml.Matrix4f;
 import com.productivecows.block.entity.AdvancedCoolerBlockEntity;
 import com.productivecows.block.entity.LiquidCoolerBlockEntity;
 
@@ -53,14 +49,8 @@ public class CoolerBlockEntityRenderer<T extends BlockEntity> implements BlockEn
         int capacity = tank.getCapacity();
         if (amount <= 0) return;
 
-        IClientFluidTypeExtensions fluidExt = IClientFluidTypeExtensions.of(fluidStack.getFluid());
-        Identifier stillTexture = fluidExt.getStillTexture(fluidStack);
-        if (stillTexture == null) return;
-
-        state.sprite = net.minecraft.client.Minecraft.getInstance().getAtlasManager()
-                .getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS).getSprite(stillTexture);
-
-        int color = fluidExt.getTintColor(fluidStack);
+        state.sprite = com.productivecows.client.TintedFluidClient.sprite(fluidStack);
+        int color = com.productivecows.client.TintedFluidClient.tint(fluidStack);
         state.r = ((color >> 16) & 0xFF) / 255f;
         state.g = ((color >> 8) & 0xFF) / 255f;
         state.b = (color & 0xFF) / 255f;
@@ -89,7 +79,7 @@ public class CoolerBlockEntityRenderer<T extends BlockEntity> implements BlockEn
 
     @Override
     public void submit(State s, PoseStack poseStack, net.minecraft.client.renderer.SubmitNodeCollector collector,
-                       net.minecraft.client.renderer.state.CameraRenderState camera) {
+                       net.minecraft.client.renderer.state.level.CameraRenderState camera) {
         if (s.sprite == null) return;
         int light = s.lightCoords;
         collector.submitCustomGeometry(poseStack, net.minecraft.client.renderer.Sheets.translucentBlockItemSheet(), (pose, builder) -> {

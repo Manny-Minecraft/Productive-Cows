@@ -57,7 +57,7 @@ public class CoolerPortBlock extends CoolerPartBlock implements EntityBlock {
             level.setBlock(pos, state.setValue(MODE, next), Block.UPDATE_ALL);
             // Pipes and cables cache what a block offers: tell them the port changed
             level.invalidateCapabilities(pos);
-            player.displayClientMessage(Component.translatable("message.productivecows.cooler.port_" + next.getSerializedName()), true);
+            player.sendOverlayMessage(Component.translatable("message.productivecows.cooler.port_" + next.getSerializedName()));
         }
         return InteractionResult.SUCCESS;
     }

@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
@@ -64,16 +63,16 @@ public class CapturedCowItemRenderer implements SpecialModelRenderer<CapturedCow
     }
 
     @Override
-    public void submit(@Nullable Cow cow, ItemDisplayContext context, PoseStack poseStack, SubmitNodeCollector collector,
+    public void submit(@Nullable Cow cow, PoseStack poseStack, SubmitNodeCollector collector,
                        int packedLight, int packedOverlay, boolean hasFoil, int outlineColor) {
         if (cow == null) {
             return;
         }
         CowModel model = cow.baby() ? baby : adult;
         poseStack.pushPose();
-        position(poseStack, context);
+        position(poseStack);
         model.setupAnim(pose);
-        collector.submitModel(model, pose, poseStack, RenderTypes.entityCutoutNoCull(cow.texture()), packedLight, packedOverlay,
+        collector.submitModel(model, pose, poseStack, RenderTypes.entityCutout(cow.texture()), packedLight, packedOverlay,
                 cow.tint(), null, outlineColor, null);
         poseStack.popPose();
     }
@@ -81,23 +80,14 @@ public class CapturedCowItemRenderer implements SpecialModelRenderer<CapturedCow
     @Override
     public void getExtents(Consumer<Vector3fc> output) {
         PoseStack poseStack = new PoseStack();
-        position(poseStack, ItemDisplayContext.GUI);
+        position(poseStack);
         adult.setupAnim(pose);
         adult.root().getExtentsForGui(poseStack, output);
     }
 
-    /** Same placement the cow had as a 1.21.1 item, then the flip every entity model needs. */
-    private static void position(PoseStack poseStack, ItemDisplayContext context) {
-        poseStack.translate(0.5F, 0.0F, 0.5F);
-        if (context == ItemDisplayContext.GUI) {
-            poseStack.translate(0.0F, 0.05F, 0.0F);
-            poseStack.mulPose(Axis.XP.rotationDegrees(15F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(315F));
-        } else if (context == ItemDisplayContext.GROUND) {
-            poseStack.translate(0.0F, 0.2F, 0.0F);
-        } else if (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(180F));
-        }
+    /** Puts the feet in the middle of the item; each view (GUI, hand, ground) is placed by the "display" of the item model. */
+    private static void position(PoseStack poseStack) {
+        poseStack.translate(0.5F, 0.5F, 0.5F);
         poseStack.scale(SCALE, SCALE, SCALE);
         // As LivingEntityRenderer does: face the viewer, models are built upside down
         poseStack.mulPose(Axis.YP.rotationDegrees(180F));
@@ -105,11 +95,11 @@ public class CapturedCowItemRenderer implements SpecialModelRenderer<CapturedCow
         poseStack.translate(0.0F, -1.501F, 0.0F);
     }
 
-    public record Unbaked() implements SpecialModelRenderer.Unbaked {
+    public record Unbaked() implements SpecialModelRenderer.Unbaked<Cow> {
         public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context) {
+        public SpecialModelRenderer<Cow> bake(SpecialModelRenderer.BakingContext context) {
             return new CapturedCowItemRenderer(new CowModel(context.entityModelSet().bakeLayer(ModelLayers.COW)),
                     new CowModel(context.entityModelSet().bakeLayer(ModelLayers.COW_BABY)));
         }

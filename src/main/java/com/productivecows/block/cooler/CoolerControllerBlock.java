@@ -77,7 +77,7 @@ public class CoolerControllerBlock extends CoolerPartBlock implements EntityBloc
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CoolerControllerBlockEntity controller
                 && !controller.pourFrom(player, hand)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.productivecows.cooler.fluid_refused"), true);
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.productivecows.cooler.fluid_refused"));
         }
         return InteractionResult.SUCCESS;
     }
@@ -94,7 +94,7 @@ public class CoolerControllerBlock extends CoolerPartBlock implements EntityBloc
             if (result.formed() && !player.isShiftKeyDown()) {
                 player.openMenu(controller, pos);
             } else {
-                player.displayClientMessage(controller.describe(result), true);
+                player.sendOverlayMessage(controller.describe(result));
             }
         }
         return InteractionResult.SUCCESS;

@@ -32,6 +32,10 @@ public class CapturedCowItem extends Item {
     /** Vanilla AgeableMob age: negative for calves, positive while an adult can't breed. Saved only when not 0. */
     public static final String AGE = "Age";
 
+    /** The classic moo: since 26.1 cow sounds come in variants. */
+    private static final net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> COW_SOUND = SoundEvents.COW_SOUNDS
+            .get(net.minecraft.world.entity.animal.cow.CowSoundVariants.SoundSet.CLASSIC).ambientSound();
+
     public CapturedCowItem(Properties properties) {
         super(properties);
     }
@@ -81,7 +85,7 @@ public class CapturedCowItem extends Item {
                 cow.setAge(tag.getIntOr(AGE, 0));
                 cow.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                 level.addFreshEntity(cow);
-                level.playSound(null, spawnPos, SoundEvents.COW_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, spawnPos, COW_SOUND.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
                     stack.shrink(1);
                 }
@@ -113,7 +117,7 @@ public class CapturedCowItem extends Item {
                     cow.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                     level.addFreshEntity(cow);
 
-                    level.playSound(null, spawnPos, SoundEvents.COW_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.0F);
+                    level.playSound(null, spawnPos, COW_SOUND.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
 
                     if (context.getPlayer() != null && !context.getPlayer().getAbilities().instabuild) {
                         stack.shrink(1);

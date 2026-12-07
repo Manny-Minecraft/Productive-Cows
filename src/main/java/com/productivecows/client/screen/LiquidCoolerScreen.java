@@ -4,7 +4,7 @@ import com.productivecows.ProductiveCows;
 import com.productivecows.block.entity.LiquidCoolerBlockEntity;
 import com.productivecows.data.CowDefinition;
 import com.productivecows.menu.LiquidCoolerMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -20,9 +20,7 @@ public class LiquidCoolerScreen extends AbstractContainerScreen<LiquidCoolerMenu
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/liquid_cooler.png");
 
     public LiquidCoolerScreen(LiquidCoolerMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 202;
-        this.imageHeight = 166;
+        super(menu, playerInventory, title, 202, 166);
     }
 
     @Override
@@ -35,14 +33,14 @@ public class LiquidCoolerScreen extends AbstractContainerScreen<LiquidCoolerMenu
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         this.renderFluidTooltip(guiGraphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
 
@@ -81,7 +79,7 @@ int fillHeight = Math.min(52, (amount * 52) / 8000);
 
 
 
-    private void renderFluidTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderFluidTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
         int gaugeX = x + 8;

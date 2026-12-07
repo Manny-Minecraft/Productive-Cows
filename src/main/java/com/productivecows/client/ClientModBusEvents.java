@@ -3,7 +3,6 @@ package com.productivecows.client;
 import com.productivecows.ProductiveCows;
 import com.productivecows.client.screen.CowCageScreen;
 import com.productivecows.client.screen.LiquidCoolerScreen;
-import com.productivecows.fluid.ModFluids;
 import com.productivecows.network.ClientCowData;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -21,18 +20,13 @@ public class ClientModBusEvents {
     }
 
     @SubscribeEvent
-    public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            for (ModFluids.RegisteredFluid fluid : ModFluids.ALL_FLUIDS) {
-                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.source().get(), net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT);
-                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(fluid.flowing().get(), net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT);
-            }
-        });
+    public static void registerFluidModels(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent event) {
+        TintedFluidClient.registerModels(event);
     }
 
     @SubscribeEvent
     public static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
-        TintedFluidClient.register(event);
+        TintedFluidClient.registerExtensions(event);
     }
 
     @SubscribeEvent

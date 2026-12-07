@@ -68,45 +68,45 @@ public class ProductiveCows {
 
     // Blocks
     public static final DeferredBlock<Block> BREEDING_CAGE = BLOCKS.registerBlock("breeding_cage",
-            props -> new BreedingCageBlock(props), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
+            props -> new BreedingCageBlock(props), () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredItem<BlockItem> BREEDING_CAGE_ITEM = ITEMS.registerSimpleBlockItem("breeding_cage", BREEDING_CAGE);
 
     public static final DeferredBlock<Block> COW_CAGE = BLOCKS.registerBlock("cow_cage",
-            props -> new CowCageBlock(props), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
+            props -> new CowCageBlock(props), () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredItem<BlockItem> COW_CAGE_ITEM = ITEMS.registerSimpleBlockItem("cow_cage", COW_CAGE);
 
     public static final DeferredBlock<Block> LIQUID_COOLER = BLOCKS.registerBlock("liquid_cooler",
-            props -> new LiquidCoolerBlock(props), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
+            props -> new LiquidCoolerBlock(props), () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredItem<BlockItem> LIQUID_COOLER_ITEM = ITEMS.registerSimpleBlockItem("liquid_cooler", LIQUID_COOLER);
 
     public static final DeferredBlock<Block> MILK_GENERATOR = BLOCKS.registerBlock("milk_generator",
-            props -> new com.productivecows.block.MilkGeneratorBlock(props), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
+            props -> new com.productivecows.block.MilkGeneratorBlock(props), () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredItem<BlockItem> MILK_GENERATOR_ITEM = ITEMS.registerSimpleBlockItem("milk_generator", MILK_GENERATOR);
 
     public static final DeferredBlock<Block> ADVANCED_COOLER = BLOCKS.registerBlock("advanced_cooler",
-            props -> new com.productivecows.block.AdvancedCoolerBlock(props), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
+            props -> new com.productivecows.block.AdvancedCoolerBlock(props), () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredItem<BlockItem> ADVANCED_COOLER_ITEM = ITEMS.registerSimpleBlockItem("advanced_cooler", ADVANCED_COOLER);
 
     // Cooler multiblock (end game): a 3x3 tower, 3 to 10 blocks tall. The logic arrives with the Controller's block entity
     public static final DeferredBlock<Block> COOLER_CONTROLLER = BLOCKS.registerBlock("cooler_controller",
-            props -> new com.productivecows.block.cooler.CoolerControllerBlock(props), coolerPartProperties());
+            props -> new com.productivecows.block.cooler.CoolerControllerBlock(props), () -> coolerPartProperties());
     public static final DeferredItem<BlockItem> COOLER_CONTROLLER_ITEM = ITEMS.registerSimpleBlockItem("cooler_controller", COOLER_CONTROLLER);
 
     public static final DeferredBlock<Block> COOLER_BLOCK = BLOCKS.registerBlock("cooler_block",
-            props -> new com.productivecows.block.cooler.CoolerPartBlock(com.productivecows.multiblock.CoolerPart.CASING, props), coolerPartProperties());
+            props -> new com.productivecows.block.cooler.CoolerPartBlock(com.productivecows.multiblock.CoolerPart.CASING, props), () -> coolerPartProperties());
     public static final DeferredItem<BlockItem> COOLER_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("cooler_block", COOLER_BLOCK);
 
     // Glass window: it must not hide the faces of its neighbours, like vanilla glass
     public static final DeferredBlock<Block> COOLER_TANK = BLOCKS.registerBlock("cooler_tank",
-            props -> new com.productivecows.block.cooler.CoolerPartBlock(com.productivecows.multiblock.CoolerPart.TANK, props), coolerPartProperties().noOcclusion().isViewBlocking((state, level, pos) -> false));
+            props -> new com.productivecows.block.cooler.CoolerPartBlock(com.productivecows.multiblock.CoolerPart.TANK, props), () -> coolerPartProperties().noOcclusion().isViewBlocking((state, level, pos) -> false));
     public static final DeferredItem<BlockItem> COOLER_TANK_ITEM = ITEMS.registerSimpleBlockItem("cooler_tank", COOLER_TANK);
 
     public static final DeferredBlock<Block> COOLER_PORT = BLOCKS.registerBlock("cooler_port",
-            props -> new com.productivecows.block.cooler.CoolerPortBlock(props), coolerPartProperties());
+            props -> new com.productivecows.block.cooler.CoolerPortBlock(props), () -> coolerPartProperties());
     public static final DeferredItem<BlockItem> COOLER_PORT_ITEM = ITEMS.registerSimpleBlockItem("cooler_port", COOLER_PORT);
 
     public static final DeferredBlock<Block> COOLER_STAMP = BLOCKS.registerBlock("cooler_stamp",
-            props -> new com.productivecows.block.cooler.CoolerPartBlock(com.productivecows.multiblock.CoolerPart.STAMP, props), coolerPartProperties());
+            props -> new com.productivecows.block.cooler.CoolerPartBlock(com.productivecows.multiblock.CoolerPart.STAMP, props), () -> coolerPartProperties());
     public static final DeferredItem<BlockItem> COOLER_STAMP_ITEM = ITEMS.registerSimpleBlockItem("cooler_stamp", COOLER_STAMP);
 
     private static BlockBehaviour.Properties coolerPartProperties() {
@@ -119,20 +119,20 @@ public class ProductiveCows {
 
     // Creative only (no recipe): unlimited RF, for testing and creative builds
     public static final DeferredBlock<Block> CREATIVE_ENERGY_SOURCE = BLOCKS.registerBlock("creative_energy_source",
-            props -> new com.productivecows.block.CreativeEnergyBlock(props), BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+            props -> new com.productivecows.block.CreativeEnergyBlock(props), () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
                     .strength(-1.0F, 3600000.0F).noLootTable());
     public static final DeferredItem<BlockItem> CREATIVE_ENERGY_SOURCE_ITEM = ITEMS.registerSimpleBlockItem("creative_energy_source", CREATIVE_ENERGY_SOURCE,
-            new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
+            () -> new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
 
     // Items
-    public static final DeferredItem<Item> BASE_UPGRADE = ITEMS.registerItem("base_upgrade", props -> new Item(props), new Item.Properties().stacksTo(64));
-    public static final DeferredItem<Item> SPEED_UPGRADE = ITEMS.registerItem("speed_upgrade", props -> new com.productivecows.item.UpgradeItem(props, "tooltip.productivecows.speed_upgrade"), new Item.Properties().stacksTo(64));
-    public static final DeferredItem<Item> EFFICIENCY_UPGRADE = ITEMS.registerItem("efficiency_upgrade", props -> new com.productivecows.item.UpgradeItem(props, "tooltip.productivecows.efficiency_upgrade"), new Item.Properties().stacksTo(64));
-    public static final DeferredItem<Item> ENERGY_UPGRADE = ITEMS.registerItem("energy_upgrade", props -> new com.productivecows.item.UpgradeItem(props, "tooltip.productivecows.energy_upgrade"), new Item.Properties().stacksTo(64));
+    public static final DeferredItem<Item> BASE_UPGRADE = ITEMS.registerItem("base_upgrade", props -> new Item(props), () -> new Item.Properties().stacksTo(64));
+    public static final DeferredItem<Item> SPEED_UPGRADE = ITEMS.registerItem("speed_upgrade", props -> new com.productivecows.item.UpgradeItem(props, "tooltip.productivecows.speed_upgrade"), () -> new Item.Properties().stacksTo(64));
+    public static final DeferredItem<Item> EFFICIENCY_UPGRADE = ITEMS.registerItem("efficiency_upgrade", props -> new com.productivecows.item.UpgradeItem(props, "tooltip.productivecows.efficiency_upgrade"), () -> new Item.Properties().stacksTo(64));
+    public static final DeferredItem<Item> ENERGY_UPGRADE = ITEMS.registerItem("energy_upgrade", props -> new com.productivecows.item.UpgradeItem(props, "tooltip.productivecows.energy_upgrade"), () -> new Item.Properties().stacksTo(64));
     public static final DeferredItem<Item> COW_STICK = ITEMS.registerItem("cow_stick",
-            props -> new CowStickItem(props), new Item.Properties().durability(64));
+            props -> new CowStickItem(props), () -> new Item.Properties().durability(64));
     public static final DeferredItem<CapturedCowItem> CAPTURED_COW = ITEMS.registerItem("captured_cow",
-            props -> new CapturedCowItem(props), new Item.Properties().stacksTo(16));
+            props -> new CapturedCowItem(props), () -> new Item.Properties().stacksTo(16));
 
     // Entity Types & Spawn Eggs
     public static final DeferredHolder<EntityType<?>, EntityType<MaterialCowEntity>> MATERIAL_COW = ENTITY_TYPES.register("material_cow",

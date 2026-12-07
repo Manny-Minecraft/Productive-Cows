@@ -194,17 +194,17 @@ public class MaterialCowEntity extends Cow {
                                 this.setMilkingCooldown(bucketCooldown());
                                 return InteractionResult.SUCCESS;
                             } else {
-                                player.displayClientMessage(Component.translatable("message.productivecows.cow.no_bucket", fluidId.toString()), true);
+                                player.sendOverlayMessage(Component.translatable("message.productivecows.cow.no_bucket", fluidId.toString()));
                             }
                         } else {
-                            player.displayClientMessage(Component.translatable("message.productivecows.cow.unknown_fluid", fluidId.toString()), true);
+                            player.sendOverlayMessage(Component.translatable("message.productivecows.cow.unknown_fluid", fluidId.toString()));
                         }
                     } else {
                         int remainingSeconds = this.getMilkingCooldown() / 20;
-                        player.displayClientMessage(Component.translatable("message.productivecows.cow.not_ready", remainingSeconds), true);
+                        player.sendOverlayMessage(Component.translatable("message.productivecows.cow.not_ready", remainingSeconds));
                     }
                 } else {
-                    player.displayClientMessage(Component.translatable("message.productivecows.cow.no_definition"), true);
+                    player.sendOverlayMessage(Component.translatable("message.productivecows.cow.no_definition"));
                 }
             }
             return InteractionResult.SUCCESS;

@@ -1,6 +1,7 @@
 package com.productivecows.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.productivecows.Config;
 import com.productivecows.ProductiveCows;
@@ -9,14 +10,16 @@ import com.productivecows.block.cooler.CoolerPartBlock;
 import com.productivecows.multiblock.CoolerPart;
 import com.productivecows.multiblock.CoolerStructure;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.RandomSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -25,7 +28,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,7 +41,8 @@ import java.util.Set;
  */
 public final class CoolerPreview {
     private static final Set<BlockPos> ACTIVE = new HashSet<>();
-    private static final float GHOST_ALPHA = 0.45F;
+    /** White at 45% opacity. */
+    private static final int GHOST_COLOR = 0x73FFFFFF;
     private static final double MAX_DISTANCE = 64.0;
 
     private CoolerPreview() {}
@@ -61,7 +67,6 @@ public final class CoolerPreview {
         Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        MultiBufferSource ghosts = type -> new AlphaVertexConsumer(buffers.getBuffer(Sheets.translucentBlockItemSheet()), GHOST_ALPHA);
 
         ACTIVE.removeIf(pos -> !(level.getBlockState(pos).getBlock() instanceof CoolerControllerBlock)
                 || level.getBlockState(pos).getValue(CoolerPartBlock.FORMED));
@@ -90,7 +95,7 @@ public final class CoolerPreview {
                         // Slightly smaller than a block, so it reads as a hologram and never z-fights
                         poseStack.translate(0.02, 0.02, 0.02);
                         poseStack.scale(0.96F, 0.96F, 0.96F);
-                        mc.getBlockRenderer().renderSingleBlock(ghost, poseStack, ghosts, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                        drawGhost(mc, ghost, poseStack.last(), buffers.getBuffer(Sheets.translucentBlockItemSheet()));
                     }
                 } else {
                     VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
@@ -114,54 +119,20 @@ public final class CoolerPreview {
         };
     }
 
-    /** Passes vertices through, fading their colour to make the ghost blocks see-through. */
-    private record AlphaVertexConsumer(VertexConsumer inner, float alpha) implements VertexConsumer {
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            inner.addVertex(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int a) {
-            inner.setColor(red, green, blue, (int) (a * alpha));
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            inner.setUv(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            inner.setUv1(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            inner.setUv2(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int argb) {
-            inner.setColor((argb & 0x00FFFFFF) | ((int) (((argb >>> 24) & 0xFF) * alpha) << 24));
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            inner.setNormal(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setLineWidth(float width) {
-            inner.setLineWidth(width);
-            return this;
+    /** Draws every face of a block at full brightness with a see-through colour. */
+    private static void drawGhost(Minecraft mc, BlockState state, PoseStack.Pose pose, VertexConsumer consumer) {
+        QuadInstance look = new QuadInstance();
+        look.setColor(GHOST_COLOR);
+        look.setLightCoords(LightCoordsUtil.FULL_BRIGHT);
+        look.setOverlayCoords(OverlayTexture.NO_OVERLAY);
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        mc.getModelManager().getBlockStateModelSet().get(state)
+                .collectParts(BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, RandomSource.create(42L), parts);
+        for (BlockStateModelPart part : parts) {
+            for (Direction side : Direction.values()) {
+                part.getQuads(side).forEach(quad -> consumer.putBakedQuad(pose, quad, look));
+            }
+            part.getQuads(null).forEach(quad -> consumer.putBakedQuad(pose, quad, look));
         }
     }
 }

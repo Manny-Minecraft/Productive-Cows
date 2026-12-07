@@ -2,7 +2,7 @@ package com.productivecows.client.screen;
 
 import com.productivecows.block.entity.MilkGeneratorBlockEntity;
 import com.productivecows.menu.MilkGeneratorMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -17,9 +17,7 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(ProductiveCows.MODID, "textures/gui/milk_generator.png");
 
     public MilkGeneratorScreen(MilkGeneratorMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 202;
-        this.imageHeight = 166;
+        super(menu, playerInventory, title, 202, 166);
     }
 
     @Override
@@ -32,14 +30,14 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         this.renderGaugesTooltips(guiGraphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
 
@@ -73,7 +71,7 @@ public class MilkGeneratorScreen extends AbstractContainerScreen<MilkGeneratorMe
         }
     }
 
-    private void renderGaugesTooltips(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderGaugesTooltips(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
         
