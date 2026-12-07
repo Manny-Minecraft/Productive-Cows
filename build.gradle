@@ -222,7 +222,7 @@ publishMods {
     github {
         accessToken = providers.environmentVariable("GITHUB_TOKEN")
         repository = "Manny-Minecraft/Productive-Cows"
-        commitish = "mc1.21.1/dev"
+        commitish = "mc26.1.2/dev"
         tagName = "mc${minecraft_version}-${mod_version}"
         displayName = "Productive Cows ${mod_version} for mc${minecraft_version}"
     }
